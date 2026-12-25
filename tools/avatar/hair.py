@@ -84,11 +84,11 @@ def build(bvh, eye_z):
     for side, full in ((-1, 1.0), (1, 0.8)):
         guides = []
         for s in np.linspace(0, 1, 6):
-            root = np.array([PART, -0.165 + 0.110 * s, z + 0.104 + 0.052 * s])
-            temple = np.array([side * (0.106 + 0.010 * s), -0.134 + 0.075 * s, z + 0.040 + 0.066 * s])
+            root = np.array([PART, -0.165 + 0.110 * s, z + 0.094 + 0.062 * s])
+            temple = np.array([side * (0.098 + 0.018 * s), -0.140 + 0.081 * s, z + (0.034 if side < 0 else 0.040) + 0.070 * s])
             ear = np.array([side * (0.136 - 0.004 * s), -0.062 + 0.064 * s, z + 0.000 + 0.066 * s])
             back = np.array([side * (0.112 - 0.018 * s), 0.040 + 0.02 * s, z + 0.012 + 0.080 * s])
-            mid = (root * 0.55 + temple * 0.45) + np.array([side * 0.010, -0.014, (0.026 if side < 0 else 0.012) * (1 - 0.5 * s)])
+            mid = (root * 0.55 + temple * 0.45) + np.array([side * 0.010, -0.014, (0.017 if side < 0 else 0.008) * (1 - 0.5 * s)])
             end = np.array([side * 0.052, 0.092, z + 0.070 + 0.05 * s])
             guides.append([root, mid, temple, ear, back, end])
 
@@ -155,10 +155,10 @@ def build(bvh, eye_z):
 
     # A loose S-shaped lock in front of each ear.
     for side in (1, -1):
-        for off, w, L, ph in ((0.0, 0.0062, 0.158, 0.0), (0.0035, 0.0040, 0.140, 0.35), (-0.0030, 0.0022, 0.172, -0.3)):
+        for off, w, L, ph in ((0.0, 0.0044, 0.165, 0.0), (0.0022, 0.0028, 0.150, 0.25), (-0.0020, 0.0014, 0.178, -0.25)):
             t = np.linspace(0, 1, 8)
-            wave = 0.0150 * np.sin(5.6 * t + ph) * smoothstep(0.05, 0.45, t)
-            x = side * (0.1180 + off + 0.0190 * smoothstep(0, 0.55, t) + wave)
+            wave = -0.0115 * np.sin(6.0 * t + ph) * t ** 0.7
+            x = side * (0.1235 + off + 0.0125 * np.sin(np.pi * 0.5 * np.clip(t * 1.6, 0, 1)) + wave)
             y = -0.090 - 0.016 * np.sin(2.6 * t) - off
             p = catmull(np.stack([x, y, z + 0.034 - L * t], 1), 34)
             tt = np.linspace(0, 1, 34)

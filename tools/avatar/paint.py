@@ -151,7 +151,7 @@ def hair(w=512, h=1024):
         f, ph, amp = rng.integers(4, 90), rng.uniform(0, 6.28), rng.uniform(0.3, 1)
         prof += amp * np.sin(2 * np.pi * (u[None] * f) + ph + 0.8 * np.sin(2 * np.pi * v * rng.integers(1, 3) + ph))
     prof /= np.abs(prof).max()
-    base = mix(np.broadcast_to(srgb(70, 44, 31), (h, w, 3)), srgb(156, 109, 77), np.clip(0.5 + 0.75 * prof, 0, 1))
+    base = mix(np.broadcast_to(srgb(80, 51, 36), (h, w, 3)), srgb(156, 109, 77), np.clip(0.5 + 0.75 * prof, 0, 1))
     dx = np.roll(prof, -1, 1) - np.roll(prof, 1, 1)
     n = np.dstack([-dx * 1.5, np.zeros_like(dx), np.ones_like(dx)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)

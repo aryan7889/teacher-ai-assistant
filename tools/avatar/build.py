@@ -229,7 +229,7 @@ M_skin = material("Skin", image=skin_img, rough=0.52)
 elbow, wrist = np.array([0.35, -0.02, 1.21]), np.array([0.48, -0.19, 1.08])
 fd = (wrist - elbow) / np.linalg.norm(wrist - elbow)
 along = (np.stack([ax, B[:, 1], B[:, 2]], 1) - elbow) @ fd / np.linalg.norm(wrist - elbow)
-in_head, in_hand = (B[:, 2] > 1.37) & ((B[:, 2] > 1.47) | (np.hypot(ax, B[:, 1] + 0.02) < 0.105)), (ax > 0.33) & (along > 0.45)
+in_head, in_hand = (B[:, 2] > 1.34) & ((B[:, 2] > 1.47) | (np.hypot(ax, B[:, 1] + 0.02) < 0.150)), (ax > 0.33) & (along > 0.45)
 for li in range(len(vi)):
     f = li // 3
     if is_face[f]:
@@ -514,7 +514,7 @@ def neck_hole(p, rx, ry, cy=-0.040):
 
 tee = [loft(TORSO, "t")] + [limb(flip(SHOULDER + [(0.22, -0.02, 1.33)], s), (0.034, 0.040, 0.048, 0.044), "s") for s in (1, -1)]
 tee = G.remesh(tee, 0.0085, "Tee", smooth=10, offset=0.004)
-G.cut(tee, lambda p: neck_hole(p, 0.068, 0.070, -0.030))
+G.cut(tee, lambda p: neck_hole(p, 0.059, 0.070, -0.030))
 G.cut(tee, lambda p: np.minimum(p[:, 2] - 0.985, 0.19 - np.abs(p[:, 0])))
 G.cut(tee, lambda p: np.where(np.abs(p[:, 0]) < 0.12, 1.0, 0.03 - p[:, 1]))
 

@@ -4,6 +4,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useRef } from "react";
+import { StartRecordingButton } from "@/components/teacher/class-entry";
 import { ButtonLink } from "@/components/ui/button-link";
 import { routes, site } from "@/lib/site";
 import { ClassroomFilm } from "./classroom-film";
@@ -58,6 +59,7 @@ export function Hero() {
                 Get Started
                 <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
               </ButtonLink>
+              <StartRecordingButton className="max-sm:order-first max-sm:w-full" />
               <ButtonLink href="#features" variant="glass" className="max-sm:flex-1">
                 Explore Features
               </ButtonLink>

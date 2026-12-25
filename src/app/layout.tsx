@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/figtree";
 import "./globals.css";
+import { ClassEntryProvider } from "@/components/teacher/class-entry";
 import { MotionProvider } from "@/components/ui/motion-provider";
 import { site } from "@/lib/site";
 
@@ -23,7 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </noscript>
       </head>
       <body>
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <ClassEntryProvider>{children}</ClassEntryProvider>
+        </MotionProvider>
       </body>
     </html>
   );

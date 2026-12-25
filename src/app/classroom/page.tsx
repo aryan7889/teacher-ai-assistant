@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { practiceMode } from "@/lib/notes/config";
 import { Classroom } from "@/components/classroom/classroom";
 
 export const metadata: Metadata = {
@@ -6,6 +8,7 @@ export const metadata: Metadata = {
   description: "Record feedback for the whole class in one go.",
 };
 
-export default function ClassroomPage() {
-  return <Classroom />;
+export default async function ClassroomPage() {
+  await connection();
+  return <Classroom practice={practiceMode()} />;
 }

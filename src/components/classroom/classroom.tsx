@@ -2,7 +2,9 @@
 
 import { ArrowLeft, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { routes } from "@/lib/site";
 import { ClassRecorder, type RecorderState } from "@/lib/recorder";
 import { useClassEntry } from "./class-entry";
 import { RecorderDock } from "./recorder-dock";
@@ -13,10 +15,12 @@ const prompts: Record<RecorderState["phase"], string> = {
   starting: "Allow the microphone when your browser asks.",
   recording: "Say each student’s name, then your feedback.",
   paused: "Take your time. Carry on when you’re ready.",
-  done: "Got it. Listen back, or save it to your device.",
+  done: "Got it. Listen back, or make the notes.",
 };
 
-export function Classroom() {
+export function Classroom({ practice }: { practice: boolean }) {
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
   const [recorder] = useState(() => new ClassRecorder());
   const state = useSyncExternalStore(recorder.subscribe, recorder.getState, ClassRecorder.initial);
   const { arrive, claimStart } = useClassEntry();
@@ -42,6 +46,22 @@ export function Classroom() {
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, [unsaved]);
+
+  async function makeNotes() {
+    const { clip } = recorder.getState();
+    if (!clip) return;
+    setSending(true);
+    recorder.dismissProblem();
+    try {
+      const response = await fetch("/api/recordings", { method: "POST", headers: { "Content-Type": clip.blob.type }, body: clip.blob });
+      const result = await response.json().catch(() => null);
+      if (response.ok && result) return router.push(routes.notes(result.id)); // Stay busy until the next page opens.
+      recorder.report(result?.error ?? "The recording couldn’t be sent. Try again, or save it first.");
+    } catch {
+      recorder.report("The app can’t be reached. Your recording is still here, so try again.");
+    }
+    setSending(false);
+  }
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-ink text-white">
@@ -74,10 +94,8 @@ export function Classroom() {
         <p key={phase} className="max-w-xl animate-rise text-center font-display text-2xl font-semibold leading-tight tracking-tight [text-shadow:0_2px_16px_rgb(15_26_43/0.8)] sm:text-3xl">
           {prompts[phase]}
         </p>
-        <RecorderDock state={state} recorder={recorder} />
-        {phase === "done" && (
-          <p className="max-w-md text-center text-sm text-white/85">This recording is only in this tab. Student notes aren’t connected yet.</p>
-        )}
+        <RecorderDock state={state} recorder={recorder} makeNotes={makeNotes} sending={sending} />
+        {practice && <p className="max-w-md text-center text-sm text-white/85">Practice mode: the notes will come from a sample class, not from your voice.</p>}
       </div>
       <noscript>
         <p className="absolute inset-0 z-50 grid place-items-center bg-ink">Recording needs JavaScript. <a href="/">Go back</a></p>

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The password check in src/proxy.ts sits in front of recording uploads; its default limit is 10 MB.
+  experimental: { proxyClientMaxBodySize: "100mb" },
   async headers() {
     return [
       {

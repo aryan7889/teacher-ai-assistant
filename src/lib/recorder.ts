@@ -3,7 +3,7 @@
  * `getState` after each `subscribe` call, and `level` every frame.
  */
 export type Phase = "ready" | "starting" | "recording" | "paused" | "done";
-export type Clip = { url: string; seconds: number; extension: string };
+export type Clip = { blob: Blob; url: string; seconds: number; extension: string };
 export type RecorderState = { phase: Phase; seconds: number; clip: Clip | null; problem: string | null };
 
 const INITIAL: RecorderState = { phase: "ready", seconds: 0, clip: null, problem: null };
@@ -64,7 +64,8 @@ export class ClassRecorder {
       this.analyser = this.context.createAnalyser();
       this.context.createMediaStreamSource(stream).connect(this.analyser);
 
-      const media = new MediaRecorder(stream);
+      // Plenty for speech, and an hour stays near 15 MB.
+      const media = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
       const chunks: Blob[] = [];
       media.ondataavailable = (event) => event.data.size && chunks.push(event.data);
       media.onstop = () => {
@@ -72,8 +73,9 @@ export class ClassRecorder {
         const type = media.mimeType || "audio/webm";
         const seconds = this.elapsed();
         this.release();
-        const url = URL.createObjectURL(new Blob(chunks, { type }));
-        this.set({ phase: "done", seconds, clip: { url, seconds, extension: type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm" } });
+        const blob = new Blob(chunks, { type });
+        const url = URL.createObjectURL(blob);
+        this.set({ phase: "done", seconds, clip: { blob, url, seconds, extension: type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm" } });
       };
       media.start(1000);
       this.media = media;
@@ -109,6 +111,7 @@ export class ClassRecorder {
     this.media.stop();
   };
 
+  report = (problem: string) => this.set({ problem });
   dismissProblem = () => this.set({ problem: null });
 
   /** Turns the microphone off and forgets everything. */

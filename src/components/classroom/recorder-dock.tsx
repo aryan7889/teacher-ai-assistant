@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Loader2, Mic, Pause, Play, Square } from "lucide-react";
+import { ArrowRight, Download, Loader2, Mic, Pause, Play, Square } from "lucide-react";
 import { useRef, useState } from "react";
 import { clock, type Clip, type ClassRecorder, type RecorderState } from "@/lib/recorder";
 import { Waveform } from "./waveform";
@@ -10,12 +10,12 @@ const status = { ready: "Ready when you are", starting: "Turning on the micropho
 const round = "grid size-12 shrink-0 place-items-center rounded-full bg-white/10 text-white transition duration-300 ease-settle hover:bg-white/20 active:scale-95";
 const main = "inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 font-semibold transition duration-300 ease-settle active:scale-[0.98]";
 
-export function RecorderDock({ state, recorder }: { state: RecorderState; recorder: ClassRecorder }) {
+export function RecorderDock({ state, recorder, makeNotes, sending }: { state: RecorderState; recorder: ClassRecorder; makeNotes: () => void; sending: boolean }) {
   const { phase, seconds, clip } = state;
   const active = phase === "recording" || phase === "paused";
 
   return (
-    <div className="glass flex w-full max-w-[40rem] flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-[2rem] p-3 sm:flex-nowrap sm:justify-between sm:pl-6">
+    <div className="glass flex w-full max-w-[44rem] flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-[2rem] p-3 sm:flex-nowrap sm:justify-between sm:pl-6">
       {phase === "done" && clip ? (
         <Playback key={clip.url} clip={clip} />
       ) : (
@@ -27,11 +27,10 @@ export function RecorderDock({ state, recorder }: { state: RecorderState; record
           </p>
         </div>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:flex-nowrap">
         {clip && (
-          <a href={clip.url} download={`class-feedback.${clip.extension}`} className={`${main} bg-white/10 hover:bg-white/20`}>
+          <a href={clip.url} download={`class-feedback.${clip.extension}`} aria-label="Save recording" title="Save" className={round}>
             <Download className="size-5" aria-hidden />
-            Save
           </a>
         )}
         {active && (
@@ -50,11 +49,17 @@ export function RecorderDock({ state, recorder }: { state: RecorderState; record
             onClick={() => {
               if (!clip || confirm("Record again? This recording will be replaced.")) void recorder.start();
             }}
-            disabled={phase === "starting"}
-            className={`${main} bg-sun text-ink hover:bg-sun-light disabled:opacity-70`}
+            disabled={phase === "starting" || sending}
+            className={`${main} ${clip ? "bg-white/10 hover:bg-white/20" : "bg-sun text-ink hover:bg-sun-light"} disabled:opacity-70`}
           >
             {phase === "starting" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Mic className="size-5" aria-hidden />}
             {clip ? "Record Again" : "Start Recording"}
+          </button>
+        )}
+        {clip && (
+          <button type="button" onClick={makeNotes} disabled={sending} className={`${main} bg-sun text-ink hover:bg-sun-light disabled:opacity-70`}>
+            {sending ? "Sending" : "Make Notes"}
+            {sending ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ArrowRight className="size-5" aria-hidden />}
           </button>
         )}
       </div>

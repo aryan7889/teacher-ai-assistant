@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/* Every colour is sampled from the classroom film, so page and film read as one place. */
+@theme {
+  --color-ink: #0f1a2b;
+  --color-ink-soft: #46536a;
+  --color-blazer: #24416b;
+  --color-sky: #5b9bd0;
+  --color-sun: #f6bd5f;
+  --color-sun-light: #ffe2ab;
+  --color-wood: #a9692f;
+  --color-wall: #f1eeea;
+  --color-board: #212c2b;
+  --color-chalk: #eef1ea;
+  --color-blush: #d9705a;
+
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", sans-serif;
+  --font-sans: "Figtree Variable", "Segoe UI", sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(15 26 43 / 0.05), 0 14px 34px -18px rgb(15 26 43 / 0.24);
+  --shadow-lift: 0 2px 4px rgb(15 26 43 / 0.06), 0 30px 54px -24px rgb(15 26 43 / 0.36);
+
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 0.9s var(--ease-settle) both;
+  --animate-settle-in: settle-in 1.8s var(--ease-settle) both;
+  --animate-fade-in: fade-in 0.9s ease-out both;
+  --animate-drift: drift 9s ease-in-out infinite;
+  --animate-sunbeam: sunbeam 11s ease-in-out infinite;
+  --animate-typing: typing 1.4s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; translate: 0 28px; }
+  }
+  @keyframes settle-in {
+    from { opacity: 0; scale: 1.06; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes drift {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -10px; }
+  }
+  @keyframes sunbeam {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.7; }
+  }
+  @keyframes typing {
+    0%, 60%, 100% { opacity: 0.35; }
+    30% { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    background: var(--color-ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-wall);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 3px;
+  }
+  .on-light :focus-visible { outline-color: var(--color-blazer); }
+  ::selection { background: var(--color-sun); color: var(--color-ink); }
+}
+
+/* Dark glass, reserved for things that float over the film. */
+@utility glass {
+  background-color: rgb(15 26 43 / 0.58);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: 0 18px 40px -18px rgb(8 14 26 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

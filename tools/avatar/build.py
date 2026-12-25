@@ -18,11 +18,10 @@ PREVIEW = sys.argv[3] if len(sys.argv) > 3 else None
 TMP = os.path.join(os.path.dirname(os.path.abspath(OUT)), "textures")
 os.makedirs(TMP, exist_ok=True)
 
-KEEP_SHAPES = """browDownLeft browDownRight browInnerUp browOuterUpLeft browOuterUpRight cheekPuff cheekSquintLeft
+KEEP_SHAPES = """browDownLeft browDownRight browInnerUp browOuterUpLeft browOuterUpRight cheekSquintLeft
 cheekSquintRight eyeBlinkLeft eyeBlinkRight eyeLookDownLeft eyeLookDownRight eyeLookUpLeft eyeLookUpRight eyeSquintLeft
-eyeSquintRight eyeWideLeft eyeWideRight jawOpen mouthClose mouthDimpleLeft mouthDimpleRight mouthFrownLeft mouthFrownRight
-mouthFunnel mouthLeft mouthPressLeft mouthPressRight mouthPucker mouthRight mouthShrugLower mouthSmileLeft mouthSmileRight
-mouthUpperUpLeft mouthUpperUpRight noseSneerLeft noseSneerRight viseme_CH viseme_DD viseme_E viseme_FF viseme_I viseme_O
+eyeSquintRight eyeWideLeft eyeWideRight jawOpen mouthLeft mouthPressLeft mouthPressRight mouthSmileLeft mouthSmileRight
+viseme_CH viseme_DD viseme_E viseme_FF viseme_I viseme_O
 viseme_PP viseme_RR viseme_SS viseme_TH viseme_U viseme_aa viseme_kk viseme_nn""".split()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -97,14 +96,22 @@ fix = S.smooth(P0, F, ring, 14, ids) - P0
 base = P0 + fix
 
 # She rests with a gentle smile and open eyes; both are baked into the neutral face.
-REST = {'mouthSmileLeft': 0.5, 'mouthSmileRight': 0.5, 'eyeWideLeft': 0.5, 'eyeWideRight': 0.5}
+REST = {'mouthSmileLeft': 0.34, 'mouthSmileRight': 0.34, 'eyeWideLeft': 0.5, 'eyeWideRight': 0.5}
+
+
+mouth = S.gauss(B, (0, -0.155, 1.580), (0.040, 0.045, 0.026)) ** 0.5
+
+
+def soften(delta):
+    """Evens out expression offsets round the lips, which the narrower mouth would otherwise crease."""
+    return S.smooth(delta, F, mouth, 14, ids)
 
 
 def resting(keys, move):
     return {k: v * move(G.coords(keys[k].data)) for k, v in REST.items() if k in keys}
 
 
-rest_pose = resting(human.data.shape_keys.key_blocks, lambda p: S.deform(Bs + (p - B)) + fix - base)
+rest_pose = resting(human.data.shape_keys.key_blocks, lambda p: soften(S.deform(Bs + (p - B)) + fix - base))
 neutral = base
 base = base + sum(rest_pose.values())
 chin = S.smoothstep(1.578, 1.566, B[:, 2]) * S.smoothstep(1.46, 1.50, B[:, 2]) * S.smoothstep(-0.02, -0.06, B[:, 1])
@@ -126,6 +133,7 @@ for o in (human, D["Human.mindfront_eyebrows_02"], D["Human.mindfront_eyelashes_
         p = G.coords(k.data)
         if own:
             delta = S.deform(Bs + (p - B)) + fix - neutral
+            delta = soften(delta)
             if k.name in ("jawOpen", "viseme_aa", "viseme_O", "viseme_E", "mouthFunnel"):
                 delta = S.smooth(delta, F, chin, 8, ids)
         else:
@@ -153,6 +161,7 @@ isl = UV[T].mean(1)
 is_face = (isl[:, 0] > 0.638) & (isl[:, 1] > 0.142) & (isl[:, 1] < 0.825)
 U0, V0, US, VS = 0.638, 0.142, 0.36, 0.684
 FUV = (UV - [U0, V0]) / [US, VS]
+paint.LID = S.eyeball(1)[1]
 
 src = bpy.data.images["young_lightskinned_female_diffuse2"]
 sw, sh = src.size
@@ -183,7 +192,7 @@ def lip_mask(uv, p):
     line = LIP_Z + (LIP_END - LIP_Z) * t ** 2
     z = p[:, 2] - line
     upper = 0.0098 * (1 - t ** 2.2) ** 0.8 * (1 - 0.20 * np.exp(-(t / 0.13) ** 2))
-    lower = 0.0125 * (1 - t ** 2.4) ** 0.8
+    lower = 0.0132 * (1 - t ** 2.4) ** 0.8
     edge = np.where(z > 0, z / np.maximum(upper, 1e-4), -z / np.maximum(lower, 1e-4))
     return S.smoothstep(1.12, 0.86, edge) * (t < 1) * (p[:, 1] < -0.11)
 
@@ -241,6 +250,48 @@ for o, mask, name in ((human, in_head, "Face"), (hands, in_hand, "Hands")):
 set_material(hands, M_skin)
 hands.data.polygons.foreach_set("material_index", np.zeros(len(hands.data.polygons), np.int32))
 
+# ---- smooth the head once more, expressions included
+def refine(o):
+    me = o.data
+    tri = np.array([p.vertices[:] for p in me.polygons])
+    mi = np.array([p.material_index for p in me.polygons])
+    keys = [(k.name, G.coords(k.data)) for k in me.shape_keys.key_blocks]
+    lv = np.array([l.vertex_index for l in me.loops])
+    uv_ = np.zeros((len(me.vertices), 2))
+    raw_ = np.empty(len(lv) * 2)
+    me.uv_layers[0].data.foreach_get("uv", raw_)
+    uv_[lv] = raw_.reshape(-1, 2)
+    gn = [g.name for g in o.vertex_groups]
+    wt = np.zeros((len(uv_), len(gn)))
+    for v in me.vertices:
+        for g in v.groups:
+            wt[v.index, g.group] = g.weight
+    f_, _, lin, shapes = S.subdivide(tri, S.weld(keys[0][1]), np.hstack([uv_, wt]), *[k[1] for k in keys])
+    o.shape_key_clear()
+    mats = list(me.materials)
+    new_ = bpy.data.meshes.new(o.name)
+    new_.from_pydata(shapes[0].tolist(), [], f_.tolist())
+    new_.shade_smooth()
+    for m_ in mats:
+        new_.materials.append(m_)
+    new_.polygons.foreach_set("material_index", np.tile(mi, 4).astype(np.int32))
+    lay = new_.uv_layers.new(name="UVMap")
+    lay.data.foreach_set("uv", lin[f_.ravel(), :2].ravel())
+    o.data = new_
+    o.vertex_groups.clear()
+    for gi, name_ in enumerate(gn):
+        col = lin[:, 2 + gi]
+        nz = np.where(col > 0.004)[0]
+        if len(nz):
+            g = o.vertex_groups.new(name=name_)
+            for i_ in nz:
+                g.add([int(i_)], float(col[i_]), "REPLACE")
+    for (name_, _), q in zip(keys, shapes):
+        o.shape_key_add(name=name_, from_mix=False).data.foreach_set("co", q.ravel())
+
+
+refine(human)
+
 # ---- lashes: upper lid only, thinned, near-black brown
 lash = D["Human.mindfront_eyelashes_02"]
 bm = bmesh.new()
@@ -259,19 +310,68 @@ for v in bm.verts:
             if b not in seen:
                 seen.add(b), stack.append(b)
     islands.append(isle)
-drop = []
-for i, isle in enumerate(islands):
-    z = np.mean([v.co.z for v in isle])
-    if z < ez + 0.004 or i % 2:
-        drop += isle
-print("lash islands", len(islands), "dropped verts", len(drop), "of", len(bm.verts))
-bmesh.ops.delete(bm, geom=drop, context="VERTS")
-bm.to_mesh(lash.data)
+ISLES = [[v.index for v in isle] for isle in islands]
 bm.free()
+# Keep an even fan of upper lashes and make each one thick, long and tapered, in every expression.
+rings = np.array([sorted(isle) for isle in ISLES])
+pos = G.coords(lash.data.vertices)
+keep_l = []
+for s_ in (1, -1):
+    c, r = S.eyeball(s_)
+    mean = pos[rings].mean(1)
+    mine = np.where((mean[:, 0] * s_ > 0) & (mean[:, 2] > c[2] + 0.004))[0]
+    ang_ = np.arctan2(mean[mine, 2] - c[2], (mean[mine, 0] - c[0]) * s_)
+    for a_ in np.linspace(ang_.min() + 0.02, ang_.max() - 0.05, 19):
+        keep_l.append((mine[np.argmin(np.abs(ang_ - a_))], a_, s_))
+ORDER = [9, 0, 3, 6]  # first vertex of each ring, root to tip
+FAT = [8.0, 8.5, 5.5, 0.6]
+
+
+def lashes(q, rest):
+    out = []
+    for i_, a_, s_ in keep_l:
+        ring_ = [q[rings[i_]][k:k + 3] for k in ORDER]
+        mid_ = [x.mean(0) for x in ring_]
+        root_ = mid_[0]
+        c, r = S.eyeball(s_)
+        out_dir = (root_ - c) / np.linalg.norm(root_ - c)
+        long_ = 0.80 + 0.32 * S.smoothstep(1.9, 0.4, a_)
+        for k in range(4):
+            m_ = root_ + (mid_[k] - root_) * long_ + np.array([s_ * 0.22 * S.smoothstep(1.7, 0.4, a_), 0, rest * 0.16 * k]) * np.linalg.norm(mid_[k] - root_)
+            m_ = m_ + out_dir * 0.0006
+            out.append(m_ + (ring_[k] - ring_[k].mean(0)) * FAT[k])
+    return np.vstack(out)
+
+
+new_lash = bpy.data.meshes.new("Lashes")
+tri_ = [(a_ + x, a_ + (x + 1) % 3, a_ + 3 + (x + 1) % 3, a_ + 3 + x) for i_ in range(len(keep_l)) for a_ in range(i_ * 12, i_ * 12 + 9, 3) for x in range(3)]
+v_ = lashes(pos, True)
+new_lash.from_pydata(v_.tolist(), [], tri_)
+new_lash.shade_smooth()
+old_keys = {k.name: G.coords(k.data) for k in lash.data.shape_keys.key_blocks}
+names_ = [g.name for g in lash.vertex_groups]
+lash.shape_key_clear()
+lash.data = new_lash
+lash.vertex_groups.clear()
+lash.vertex_groups.new(name="Head").add(list(range(len(v_))), 1.0, "REPLACE")
+for name_, q in old_keys.items():
+    k = lash.shape_key_add(name=name_, from_mix=False)
+    k.data.foreach_set("co", lashes(q, not name_.startswith('eyeBlink')).ravel())
 lash.name = "Lashes"
 set_material(lash, material("Lash", (0.10, 0.06, 0.05), 0.7, double=True))
 D.remove(D["Human.mindfront_eyebrows_02"])
 teeth, tongue = D["Human.teeth_base"], D["Human.tongue01"]
+# Seat the teeth and tongue behind the smaller mouth, and keep the lower row inside the chin.
+for o in (teeth, tongue):
+    keys = o.data.shape_keys.key_blocks
+    rest_q = G.coords(keys[0].data)
+    pivot_ = np.array([0, rest_q[:, 1].mean(), rest_q[:, 2].mean()])
+    seat = lambda q_: pivot_ + (q_ - pivot_) * [0.74, 0.80, 0.84] + [0, 0.0085, 0.0005]
+    base_q = seat(rest_q)
+    for k in keys:
+        q_ = base_q if k == keys[0] else base_q + (G.coords(k.data) - rest_q) * [0.8, 0.45, 0.95]
+        k.data.foreach_set("co", q_.ravel())
+    o.data.vertices.foreach_set("co", base_q.ravel())
 teeth.name, tongue.name = "Teeth", "Tongue"
 set_material(teeth, material("Teeth", (0.90, 0.87, 0.83), 0.35))
 set_material(tongue, material("Tongue", (0.80, 0.42, 0.40), 0.45))
@@ -308,7 +408,7 @@ for name, s in (("EyeL", 1), ("EyeR", -1)):
     to_head(o)
 
 # ---- hair
-v, f, u = hair.build(rest_bvh, ez)
+v, f, u, groove = hair.build(rest_bvh, ez)
 hair_c, hair_n = paint.hair()
 hair_o = G.mesh_object("Hair", v, f, u)
 M_hair = material("Hair", image=save_image("hair", hair_c), normal=save_image("hair_n", hair_n, True), strength=0.5, rough=0.42, double=True)
@@ -335,8 +435,8 @@ def rings(parts, name, mat, parent=True):
 
 
 M_frame = material("Frame", (0.30, 0.19, 0.14), 0.28, 0.85)
-gr, gy, gz = 0.0460, eye_l[1] - 0.0515, ez - 0.0035
-gx = 0.0560
+gr, gy, gz = 0.0470, eye_l[1] - 0.0530, ez - 0.0005
+gx = 0.0545
 parts, lenses = [], []
 t = np.linspace(0, 2 * np.pi, 72, endpoint=False)
 wrap = lambda x: gy + 1.1 * np.abs(x) ** 2  # frames curve gently round the face
@@ -418,6 +518,13 @@ G.cut(tee, lambda p: neck_hole(p, 0.068, 0.070, -0.030))
 G.cut(tee, lambda p: np.minimum(p[:, 2] - 0.985, 0.19 - np.abs(p[:, 0])))
 G.cut(tee, lambda p: np.where(np.abs(p[:, 0]) < 0.12, 1.0, 0.03 - p[:, 1]))
 
+# Keep the tee clear of the cardigan wherever the cardigan covers it.
+q = G.coords(tee.data.vertices)
+nq = np.array([v.normal[:] for v in tee.data.vertices])
+under = S.smoothstep(0.070, 0.095, np.abs(q[:, 0]))
+tee.data.vertices.foreach_set("co", (q - nq * (0.009 * under)[:, None]).ravel())
+tee.data.update()
+
 sleeve = SHOULDER + [(0.262, -0.020, 1.305), (0.345, -0.024, 1.212), (0.405, -0.094, 1.152), (0.452, -0.152, 1.108)]
 CARDI = [(z, w + 0.006 + 0.012 * (z < 1.1), a - 0.008, b + 0.006) for z, w, a, b in TORSO]
 card = [loft(CARDI, "c")] + [limb(flip(sleeve, s), (0.038, 0.047, 0.057, 0.0545, 0.0545, 0.053, 0.048), "s", n=48) for s in (1, -1)]
@@ -428,7 +535,7 @@ nor = np.array([v.normal[:] for v in card.data.vertices])
 fold = paint.noise(co * [1.0, 1.0, 2.2], 26, 4) - 0.5 + 0.5 * (paint.noise(co * [1, 1, 2.6], 55, 9) - 0.5)
 amt = 0.0045 + 0.0060 * np.exp(-((np.linalg.norm(np.stack([np.abs(co[:, 0]), co[:, 1], co[:, 2]], 1) - elbow, axis=1)) / 0.07) ** 2)
 card.data.vertices.foreach_set("co", (co + nor * (fold * amt)[:, None]).ravel())
-opening = lambda z: np.interp(z, [0.90, 1.05, 1.30, 1.42, 1.47], [0.060, 0.060, 0.062, 0.078, 0.092])
+opening = lambda z: np.interp(z, [0.90, 1.05, 1.30, 1.42, 1.47], [0.067, 0.067, 0.069, 0.084, 0.098])
 G.cut(card, lambda p: neck_hole(p, 0.074, 0.076, -0.024))
 G.cut(card, lambda p: np.maximum(np.abs(p[:, 0]) - opening(p[:, 2]), (p[:, 1] + 0.012)))
 G.cut(card, lambda p: p[:, 2] - 0.925)
@@ -452,7 +559,14 @@ for i, (pts, _) in enumerate(loops):
         nr = 0.5 * nr + 0.25 * (np.roll(nr, 1, 0) + np.roll(nr, -1, 0))
     if big:
         front = (p, nr)
-        bands.append(G.sweep(p + nr * 0.001, nr, 0.0135, 0.0042, sides=12, flat=0.55, uv_scale=(1, 14), closed=True))
+        tan_ = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+        in_ = np.cross(tan_, nr)
+        in_ /= np.linalg.norm(in_, axis=1)[:, None]
+        fr = (p[:, 1] < -0.09) & (np.abs(p[:, 0]) > 0.02)
+        in_ *= -np.sign((in_[fr, 0] * p[fr, 0]).sum())
+        p = p + in_ * 0.0085 + nr * 0.0030
+        front = (p, nr)
+        bands.append(G.sweep(p, nr, 0.0140, 0.0056, sides=12, flat=0.55, uv_scale=(1, 14), closed=True))
     else:
         bands.append(G.sweep(p, nr, 0.021, 0.0048, sides=12, flat=0.55, uv_scale=(1, 14), closed=True))
 band = G.mesh_object("Bands", *G.merge(bands))
@@ -489,8 +603,8 @@ for poly in card.data.polygons:
 card.data.shade_smooth()
 
 hk = paint.knit()
-M_knit = material("Knit", (0.830, 0.645, 0.300), 0.88, normal=save_image("knit_n", paint.normal_from_height(hk, 3.2), True), strength=0.35, double=True)
-M_rib = material("Rib", (0.800, 0.615, 0.275), 0.9, normal=save_image("rib_n", paint.normal_from_height(paint.rib(), 7), True), strength=0.9)
+M_knit = material("Knit", (0.810, 0.615, 0.280), 0.88, normal=save_image("knit_n", paint.normal_from_height(hk, 3.2), True), strength=0.35, double=True)
+M_rib = material("Rib", (0.790, 0.590, 0.255), 0.9, normal=save_image("rib_n", paint.normal_from_height(paint.rib(), 7), True), strength=0.9)
 M_tee = material("Cotton", (0.905, 0.880, 0.845), 0.85, normal=save_image("weave_n", paint.normal_from_height(paint.weave(), 1.0), True), strength=0.25, double=True)
 set_material(card, M_knit), set_material(band, M_rib), set_material(tee, M_tee)
 co = G.coords(tee.data.vertices)
@@ -552,12 +666,17 @@ world = BVHTree.FromPolygons(VV, FF)
 rng = np.random.default_rng(0)
 dirs = rng.normal(size=(28, 3))
 dirs /= np.linalg.norm(dirs, axis=1)[:, None]
-for o in solid if not os.environ.get("FAST") else []:
+for o in solid:
+    if os.environ.get("FAST") and o.name != "Hair":
+        continue
     if o.name in ("EyeL", "EyeR", "Teeth", "Tongue", "Glasses"):
         continue
     mw, mr = o.matrix_world, o.matrix_world.to_3x3()
     ao = np.empty(len(o.data.vertices))
     for i, v in enumerate(o.data.vertices):
+        if os.environ.get('FAST'):
+            ao[i] = 1
+            continue
         nw = (mr @ v.normal).normalized()
         p0 = mw @ v.co + nw * 0.0025
         hit = 0.0
@@ -579,7 +698,7 @@ for o in solid if not os.environ.get("FAST") else []:
     if o.name in ('Bands', 'Trim', 'Buttons', 'Belt', 'Buckle'):
         ao = 0.80 + 0.20 * ao  # half buried in the cloth they edge
     if o.name == 'Hair':
-        ao = 0.30 + 0.70 * ao
+        ao = (0.62 + 0.38 * ao) * groove
     skinny = o.name in ("Face", "Hands")
     tint = np.stack([ao ** (0.55 if skinny else 0.9), ao, ao ** (1.05 if skinny else 1.05)], 1)
     tint = 0.18 + 0.82 * tint
@@ -609,7 +728,7 @@ for o in D:
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_animations=False, export_morph_normal=False, export_vertex_color="ACTIVE",
-                          export_all_vertex_colors=False, export_image_format="AUTO", export_yup=True, export_def_bones=False)
+                          export_all_vertex_colors=False, export_image_format="AUTO", export_yup=True, export_tangents=True, export_def_bones=False)
 if PREVIEW:
     import preview
     preview.render(arm, PREVIEW)

@@ -84,12 +84,12 @@ export function AvatarStage({ mood, speech, inset, still, onStatus }: Props) {
 }
 
 /** Sun from the windows on the right, sky from the left, and a rim from behind. */
-function Lights() {
+export function Lights() {
   return (
     <>
       <directionalLight
         position={[1.5, 3.0, 2.3]}
-        intensity={2.0}
+        intensity={2.5}
         color="#fff0dc"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -104,9 +104,9 @@ function Lights() {
         shadow-camera-far={5.5}
         target-position={[0, 1.42, 0]}
       />
-      <directionalLight position={[-2, 1.9, 1.6]} intensity={0.5} color="#dfeaff" />
-      <directionalLight position={[1.6, 2.4, -2]} intensity={1.1} color="#ffe2b8" />
-      <directionalLight position={[-1.8, 2.2, -1.8]} intensity={0.6} color="#fff0d8" />
+      <directionalLight position={[-2, 1.9, 1.6]} intensity={0.55} color="#e6e4ff" />
+      <directionalLight position={[1.6, 2.4, -2]} intensity={1.5} color="#ffe2b8" />
+      <directionalLight position={[-1.8, 2.2, -1.8]} intensity={1.3} color="#cfd6ff" />
     </>
   );
 }

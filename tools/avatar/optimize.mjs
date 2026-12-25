@@ -16,6 +16,8 @@ await doc.transform(dedup(), weld(), resample());
 for (const mesh of doc.getRoot().listMeshes()) {
   const ratio = keepRatio[mesh.getName()] ?? keepRatio[mesh.getName().split(".")[0]];
   for (const prim of mesh.listPrimitives()) {
+    // Only the hair shader reads tangents (they follow the strands).
+    if (!mesh.getName().startsWith("Hair")) prim.setAttribute("TANGENT", null);
     // Morph normals and unused tangents are dead weight at this size.
     for (const target of prim.listTargets()) target.setAttribute("NORMAL", null);
     if (ratio && !prim.listTargets().length) {

@@ -23,7 +23,7 @@ export function TeacherModel({ scene, mood, speech, still }: Props) {
   useEffect(() => {
     const environment = classroomLight(gl);
     root.environment = environment.texture;
-    root.environmentIntensity = 0.7;
+    root.environmentIntensity = 0.5;
     return () => {
       root.environment = null;
       environment.dispose();
@@ -78,11 +78,20 @@ function finish(material: MeshPhysicalMaterial) {
   switch (material.name) {
     case "Face":
     case "Skin":
-      material.roughness = 0.52;
-      material.sheen = 0.25;
+      material.roughness = 0.46;
+      material.sheen = 0.1;
       material.sheenRoughness = 0.5;
       material.sheenColor = new Color("#ff9d7a");
       softenSkin(material);
+      break;
+    case "Teeth":
+      // Drawn as one clean row, the way animated characters have them.
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <normal_fragment_begin>",
+          "#include <normal_fragment_begin>\n normal = normalize( mix( normal, vec3( 0.1, 0.35, 0.93 ), 0.85 ) );",
+        );
+      };
       break;
     case "Eye":
       material.roughness = 0.22;
@@ -91,11 +100,9 @@ function finish(material: MeshPhysicalMaterial) {
       material.envMapIntensity = 1.5;
       break;
     case "Hair":
-      material.roughness = 0.6;
-      material.envMapIntensity = 0.75;
-      material.sheen = 0.35;
-      material.sheenRoughness = 0.4;
-      material.sheenColor = new Color("#a8683a");
+      material.roughness = 0.62;
+      material.envMapIntensity = 0.6;
+      combLight(material);
       break;
     case "Cotton":
       material.normalScale.setScalar(0.08);
@@ -131,6 +138,33 @@ function softenSkin(material: MeshPhysicalMaterial) {
         float facing = dot( normal, directionalLights[ 0 ].direction );
         float wrap = smoothstep( -0.55, 0.25, facing ) * ( 1.0 - smoothstep( 0.1, 0.6, facing ) );
         reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.105, 0.035, 0.022 ) * wrap;
+      #endif`,
+    );
+  };
+}
+
+/** Hair shines in bands across the strands, not in round spots (Kajiya-Kay). */
+function combLight(material: MeshPhysicalMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0 && defined( USE_TANGENT )
+      {
+        vec3 along = normalize( vBitangent );
+        float strand = dot( texture2D( map, vMapUv * vec2( 1.0, 0.12 ) ).rgb, vec3( 1.0 ) ) - 0.45;
+        vec3 shiny = vec3( 0.0 );
+        for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+          vec3 l = directionalLights[ i ].direction;
+          vec3 h = normalize( l + geometryViewDir );
+          float lit = smoothstep( -0.15, 0.5, dot( normal, l ) );
+          float a = dot( normalize( along + normal * ( strand * 0.5 - 0.06 ) ), h );
+          float b = dot( normalize( along + normal * ( strand * 0.7 + 0.14 ) ), h );
+          float tight = pow( max( 0.0, 1.0 - a * a ), 70.0 ), wide = pow( max( 0.0, 1.0 - b * b ), 14.0 );
+          shiny += directionalLights[ i ].color * lit * ( tight * vec3( 0.075, 0.062, 0.05 ) + wide * diffuseColor.rgb * 0.34 );
+        }
+        reflectedLight.directSpecular += shiny * smoothstep( 0.1, 0.8, vColor.g );
+      }
       #endif`,
     );
   };

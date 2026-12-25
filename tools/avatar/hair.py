@@ -1,118 +1,172 @@
-"""The swept side part, combed-back crown, pleated bun and loose wisps."""
+"""Sculpted hair: broad swept volumes with clumps and grooves, a scalloped bun, loose locks."""
 import numpy as np
 from mathutils import Vector
+from scipy.ndimage import gaussian_filter
 from garments import catmull, merge, sweep
 from sculpt import smoothstep
 
+SHADE = []  # groove darkness per vertex, in the same order as the merged parts
 CENTRE = np.array([0.0, -0.045, 1.683])
-BUN = np.array([0.0, 0.020, 1.845])
-PART = 0.050
+BUN = np.array([0.0, 0.012, 1.838])
+PART = 0.044
 
 
-def on_scalp(bvh, p, lift):
-    """Projects points radially onto the head and raises them by `lift`."""
-    out = np.empty_like(p)
-    nor = np.empty_like(p)
-    for i, q in enumerate(p):
-        d = q - CENTRE
-        d /= np.linalg.norm(d) + 1e-9
-        hit = bvh.ray_cast(Vector(CENTRE + d * 0.6), Vector(-d))
-        r = np.linalg.norm(np.array(hit[0]) - CENTRE) if hit[0] else 0.13
-        out[i] = CENTRE + d * (r + (lift[i] if np.ndim(lift) else lift))
-        nor[i] = d
-    return out, nor
+def radius(bvh, d):
+    """Distance from the head centre to the scalp along each direction."""
+    flat = d.reshape(-1, 3)
+    r = np.empty(len(flat))
+    for i, q in enumerate(flat):
+        hit = bvh.ray_cast(Vector(CENTRE + q * 0.6), Vector(-q))
+        r[i] = np.linalg.norm(np.array(hit[0]) - CENTRE) if hit[0] else 0.13
+    return r.reshape(d.shape[:-1])
 
 
-def lock(bvh, pts, width, lift, rng, n=22, thick=0.34, ends=(0.55, 0.5)):
-    p = catmull(pts, n)
+def lobes(x, seed, softness=2.0):
+    """Rounded ridges with sharp valleys, uneven in width. One ridge per unit of `x`."""
+    k = np.random.default_rng(seed)
+    x = x + 0.22 * np.sin(x * 2.1 + k.uniform(0, 6)) + 0.12 * np.sin(x * 5.3 + k.uniform(0, 6))
+    return 1 - np.abs(2 * (x % 1) - 1) ** softness
+
+
+def grid_faces(a, b, wrap=False):
+    i, j = np.meshgrid(np.arange(a if wrap else a - 1), np.arange(b - 1), indexing="ij")
+    i, j = i.ravel(), j.ravel()
+    k = (i + 1) % a if wrap else i + 1
+    return np.stack([i * b + j, k * b + j, k * b + j + 1, i * b + j + 1], 1)
+
+
+def sheet(bvh, guides, ns, nt, lift, grooves, uv, blur=2.0, flip=False):
+    """A solid-looking layer of hair following `guides` (front to back), hugging the scalp at `lift`."""
+    along = np.array([catmull(g, nt) for g in guides])
+    p = np.stack([catmull(along[:, j], ns) for j in range(nt)], 1)
+    d = p - CENTRE
+    d /= np.linalg.norm(d, axis=2, keepdims=True)
+    s, t = np.meshgrid(np.linspace(0, 1, ns), np.linspace(0, 1, nt), indexing="ij")
+    r = gaussian_filter(radius(bvh, d), blur, mode="nearest")
+    r = r + lift(s, t)
+    shade = np.ones_like(s)
+    for count, depth, drift, seed in grooves:
+        l = lobes(s * count + drift * np.sin(t * 3.0 + seed) + drift * t, seed)
+        r += depth * (l - 0.6) * smoothstep(0.0, 0.10, t)
+        shade *= 1 - min(0.62, depth * 170) * (1 - l) ** 1.6
+    SHADE.append((shade * (0.55 + 0.45 * smoothstep(0, 0.10, t))).ravel())
+    v = CENTRE + d * r[..., None]
+    f = grid_faces(ns, nt)
+    if flip:
+        f = f[:, ::-1]
+    return v.reshape(-1, 3), f, np.stack([s.ravel() * uv[0], t.ravel() * uv[1]], 1)
+
+
+def strand(points, w, n=16, normal=(0, -1, 0), thick=0.6, sides=5):
+    p = catmull(points, n)
     t = np.linspace(0, 1, n)
-    l = lift[0] + (lift[1] - lift[0]) * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8 + rng.normal(0, 0.0008)
-    p, nor = on_scalp(bvh, p, l)
-    w = width * (ends[0] + (1 - ends[0]) * smoothstep(0, 0.22, t)) * (1 - (1 - ends[1]) * smoothstep(0.6, 1, t))
-    return sweep(p, nor, w, w * thick, sides=8, twist=np.full(n, rng.normal(0, 0.10)), uv_scale=(0.5, 5))
+    return sweep(p, np.repeat([normal], n, 0), w * (0.35 + 0.65 * smoothstep(0, 0.2, t)) * (1 - 0.9 * smoothstep(0.55, 1, t)), w * thick, sides=sides, uv_scale=(0.06, 5))
 
 
 def build(bvh, eye_z):
     rng = np.random.default_rng(5)
+    SHADE.clear()
+    z = eye_z
     parts = []
-    z0 = eye_z
-    bun_base = lambda a: BUN + np.array([0.050 * np.cos(a), 0.048 * np.sin(a), -0.030])
 
-    # Combed-back layer: from all round the hairline up to the bun.
-    ring = catmull(
-        [(0.0, -0.16, z0 + 0.134), (0.060, -0.140, z0 + 0.126), (0.100, -0.105, z0 + 0.090), (0.118, -0.075, z0 + 0.030),
-         (0.126, -0.045, z0 + 0.012), (0.122, 0.010, z0 - 0.028), (0.090, 0.075, z0 - 0.075), (0.040, 0.105, z0 - 0.095), (0, 0.11, z0 - 0.098)], 64)
-    for side in (1, -1):
-        for layer, (width, lift) in enumerate(((0.0150, 0.003), (0.0125, 0.0055), (0.0075, 0.0080))):
-            for i in range(0, 64, 1 + (layer == 2)):
-                a = ring[i] * [side, 1, 1] + rng.normal(0, 0.002, 3)
-                ang = np.arctan2(a[1] - 0.0, a[0])
-                b = bun_base(ang)
-                m = (a + b) / 2 + (a - CENTRE) * 0.18
-                parts.append(lock(bvh, [a, a * 0.7 + m * 0.3, m, b], width * rng.uniform(0.85, 1.15), (lift - 0.003, lift + 0.004), rng))
+    # Hair combed back from the whole hairline up into the bun, in fine pleats.
+    half = [(0.0, -0.150, z + 0.128), (0.060, -0.138, z + 0.120), (0.100, -0.105, z + 0.088), (0.122, -0.070, z + 0.040), (0.130, -0.030, z + 0.006),
+            (0.122, 0.020, z - 0.036), (0.088, 0.078, z - 0.078), (0.040, 0.106, z - 0.096), (0.0, 0.112, z - 0.100)]
+    ring = np.array(half + [(-x, y, h) for x, y, h in half[-2::-1]])
+    guides = []
+    for a in ring:
+        ang = np.arctan2(a[1] - 0.012, a[0])
+        b = BUN + [0.066 * np.cos(ang), 0.060 * np.sin(ang), -0.020]
+        guides.append([a, a * 0.6 + b * 0.4 + (a - CENTRE) * 0.10, a * 0.25 + b * 0.75 + (a - CENTRE) * 0.08, b])
+    parts.append(sheet(bvh, guides, 420, 34, lambda s, t: -0.003 + 0.0135 * smoothstep(0, 0.12, t) + 0.004 * t, ((52, 0.0034, 0.0, 3), (13, 0.0030, 0.0, 8)), (9, 1.4), flip=True))
 
-    # The side-parted sweep that frames the forehead, brushed over the first layer.
-    for side, count, reach in ((-1, 30, 1.0), (1, 20, 0.8)):
-        for k in range(count):
-            s = k / (count - 1)
-            root = np.array([PART + side * 0.002, -0.165 + 0.085 * s, z0 + 0.112 + 0.034 * s])
-            temple = np.array([side * (0.104 + 0.014 * s), -0.128 + 0.055 * s, z0 + 0.044 + 0.058 * s])
-            ear = np.array([side * (0.132 + 0.002 * s), -0.055 + 0.050 * s, z0 + 0.006 + 0.052 * s])
-            back = np.array([side * (0.105 - 0.02 * s), 0.055 + 0.02 * s, z0 + 0.030 + 0.075 * s])
-            mid = (root + temple) / 2 + np.array([side * 0.012, -0.012, (0.016 if side < 0 else 0.006) * (1 - 0.4 * s)])
-            end = np.array([side * 0.040, 0.085, z0 + 0.105 + 0.03 * s])
-            parts.append(lock(bvh, [root, mid, temple, ear, back, end], 0.0128 * rng.uniform(0.85, 1.2),
-                              (0.0125 + 0.002 * (1 - s), 0.0215 - 0.003 * s), rng, n=30, ends=(0.45, 0.6)))
-        for k in range(16):  # fine surface strands
-            s = rng.uniform(0, 1)
-            root = np.array([PART + side * 0.002, -0.166 + 0.08 * s, z0 + 0.114 + 0.034 * s])
-            temple = np.array([side * (0.105 + 0.014 * s), -0.126 + 0.055 * s, z0 + 0.045 + 0.058 * s])
-            ear = np.array([side * 0.134, -0.052 + 0.05 * s, z0 + 0.006 + 0.052 * s])
-            mid = (root + temple) / 2 + np.array([side * 0.012, -0.012, 0.018])
-            back = np.array([side * 0.10, 0.06, z0 + 0.05 + 0.06 * s])
-            parts.append(lock(bvh, [root, mid, temple, ear, back], 0.0030, (0.0165, 0.0255), rng, n=28, ends=(0.3, 0.2)))
+    # The side-parted sweep: one deep curve over the brow to the viewer's left, a shorter one to the right.
+    for side, full in ((-1, 1.0), (1, 0.8)):
+        guides = []
+        for s in np.linspace(0, 1, 6):
+            root = np.array([PART, -0.165 + 0.110 * s, z + 0.104 + 0.052 * s])
+            temple = np.array([side * (0.106 + 0.010 * s), -0.134 + 0.075 * s, z + 0.040 + 0.066 * s])
+            ear = np.array([side * (0.136 - 0.004 * s), -0.062 + 0.064 * s, z + 0.000 + 0.066 * s])
+            back = np.array([side * (0.112 - 0.018 * s), 0.040 + 0.02 * s, z + 0.012 + 0.080 * s])
+            mid = (root * 0.55 + temple * 0.45) + np.array([side * 0.010, -0.014, (0.026 if side < 0 else 0.012) * (1 - 0.5 * s)])
+            end = np.array([side * 0.052, 0.092, z + 0.070 + 0.05 * s])
+            guides.append([root, mid, temple, ear, back, end])
 
-    # Bun: fat pleats rising from the base and folding into the middle.
-    pleats = 12
-    for layer, (rad, height, w, count) in enumerate(((1.0, 1.0, 0.0265, pleats), (0.68, 1.22, 0.0215, 8))):
-        for k in range(count):
-            a = 2 * np.pi * (k + 0.5 * layer) / count + rng.normal(0, 0.09)
-            r = rad * rng.uniform(0.90, 1.10)
-            h = height * rng.uniform(0.84, 1.12)
-            swirl = 0.34
-            arc = [(0.72, -0.040, 0.0), (1.02, -0.012, 0.25), (1.00, 0.022, 0.55), (0.70, 0.047, 0.85), (0.28, 0.046, 1.1), (0.10, 0.022, 1.3)]
-            pts = [BUN + np.array([0.073 * r * q * np.cos(a + swirl * t), 0.067 * r * q * np.sin(a + swirl * t), z * h]) for q, z, t in arc]
-            p = catmull(pts, 22)
-            nor = p - (BUN + [0, 0, -0.004])
-            t = np.linspace(0, 1, 22)
-            ww = w * (0.72 + 0.28 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)))
-            parts.append(sweep(p, nor, ww, ww * 0.72, sides=10, uv_scale=(1, 5)))
-    for k in range(5):  # locks wound round the base
-        t = np.linspace(0, 2 * np.pi, 40, endpoint=False)
-        r = 0.058 + 0.004 * k
-        p = BUN + np.stack([r * 1.05 * np.cos(t), r * np.sin(t), -0.034 - 0.004 * k + 0.004 * np.sin(2 * t + k)], 1)
-        parts.append(sweep(p, p - BUN, 0.0085, 0.0065, sides=8, uv_scale=(1, 6), closed=True))
+        def lift(s, t, full=full):
+            roll = np.sqrt(np.clip(1 - (1 - np.clip(s / 0.13, 0, 1)) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (1 - np.clip((1 - s) / 0.10, 0, 1)) ** 2, 0, 1))
+            body = 0.012 + 0.017 * full * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) ** 0.8 * (1 - 0.45 * s)
+            start = smoothstep(-0.05, 0.10, t)
+            return -0.006 + (body * start + 0.007) * roll * (1 - 0.8 * smoothstep(0.86, 1, t))
 
-    # Flyaways around the bun and hairline.
-    for _ in range(46):
-        a = rng.uniform(0, 2 * np.pi)
-        e = rng.uniform(0.1, 1.3)
-        d = np.array([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)])
-        s = BUN + d * [0.074, 0.068, 0.052]
+        parts.append(sheet(bvh, guides, 170, 84, lift, ((4, 0.0050, 0.55, 2 if side < 0 else 6), (13, 0.0022, 0.7, 4), (37, 0.0008, 0.5, 9)), (3.2, 2.4), blur=(3, 3), flip=side < 0))
+        # Loose strands riding on top break up the smooth silhouette.
+        for _ in range(26):
+            s = rng.uniform(0.02, 0.95)
+            g = [np.array([np.interp(s, np.linspace(0, 1, 6), [q[k][c] for q in guides]) for c in range(3)]) + rng.normal(0, 0.0025, 3) for k in range(5)]
+            p = catmull(g, 34)
+            d = p - CENTRE
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            t = np.linspace(0, 1, 34)
+            r = radius(bvh, d) + lift(np.full(34, s), t * 0.86) + rng.uniform(0.0015, 0.0038)
+            r = gaussian_filter(r, 2)
+            parts.append(sweep(CENTRE + d * r[:, None], d, 0.0011 * np.sin(np.pi * np.clip(t, 0.03, 0.97)) ** 0.5, 0.0006, sides=5, uv_scale=(0.05, 5)))
+
+    # Bun: fat twisted lobes, widest near the base, scalloped along the top, folding into the middle.
+    na, nb = 300, 44
+    a, t = np.meshgrid(np.arange(na) / na, np.linspace(0, 1, nb), indexing="ij")
+    prof = catmull([(0.62, -0.046, 0), (0.98, -0.030, 0), (1.07, 0.000, 0), (0.98, 0.030, 0), (0.72, 0.053, 0), (0.40, 0.056, 0), (0.12, 0.034, 0)], nb)
+    ang = 2 * np.pi * a + 0.55 * t
+    warp = a * 9 + 0.20 * np.sin(2 * np.pi * a * 2 + 1)
+    ridge = 1 - np.abs(2 * (warp % 1) - 1) ** 2.4
+    size = np.random.default_rng(12).uniform(0.86, 1.14, 9)[np.floor(warp).astype(int) % 9]
+    fine = lobes(warp * 4.0 + 0.8 * t, 21) - 0.5
+    puff = np.sin(np.pi * np.clip(t * 1.02, 0, 1)) ** 0.6
+    q = prof[None, :, 0] * (0.90 + 0.20 * ridge * size * puff + 0.018 * fine)
+    h = prof[None, :, 1] * (0.90 + 0.05 * size) + 0.020 * (ridge * size - 0.55) * smoothstep(0.35, 0.75, t) * smoothstep(1.05, 0.8, t)
+    v = BUN + np.stack([0.082 * q * np.cos(ang), 0.074 * q * np.sin(ang), h], -1)
+    SHADE.append(((0.30 + 0.70 * ridge ** 0.7) * (0.75 + 0.25 * lobes(warp * 4.0 + 0.8 * t, 21)) * (0.6 + 0.4 * smoothstep(0, 0.2, t)) * (1 - 0.6 * smoothstep(0.75, 1, t))).ravel())
+    parts.append((v.reshape(-1, 3), grid_faces(na, nb, True), np.stack([(warp * 0.5).ravel(), t.ravel() * 1.6], 1)))
+    for k in range(3):  # hair wound round the base
+        w = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+        r = 0.064 + 0.0055 * k
+        p = BUN + np.stack([r * 1.04 * np.cos(w), r * 0.96 * np.sin(w), -0.034 - 0.005 * k + 0.003 * np.sin(3 * w + k)], 1)
+        parts.append(sweep(p, p - BUN, 0.0085, 0.0070, sides=8, uv_scale=(0.3, 5), closed=True))
+
+    # Fine flyaways that catch the light round the edges.
+    for _ in range(90):
+        th, e = rng.uniform(0, 2 * np.pi), rng.uniform(0.0, 1.35)
+        d = np.array([np.cos(th) * np.cos(e), np.sin(th) * np.cos(e), np.sin(e)])
+        s = BUN + d * [0.084, 0.076, 0.058]
         tan = np.cross(d, rng.normal(0, 1, 3))
         tan /= np.linalg.norm(tan)
-        L = rng.uniform(0.02, 0.045)
-        p = catmull([s, s + d * 0.010 + tan * L * 0.4, s + d * 0.012 + tan * L * 0.8, s + d * 0.002 + tan * L * 1.1], 10)
-        parts.append(sweep(p, np.repeat(d[None], 10, 0), 0.0006, 0.0006, sides=4))
+        L = rng.uniform(0.018, 0.045)
+        parts.append(strand([s, s + d * 0.007 + tan * L * 0.4, s + d * 0.008 + tan * L * 0.8, s + d * 0.001 + tan * L * 1.1], 0.00038, 9, d, 1, 3))
+    for _ in range(80):
+        side = rng.choice([1, -1])
+        s = np.array([side * rng.uniform(0.02, 0.135), rng.uniform(-0.12, 0.02), 0])
+        d = np.array([s[0], s[1] + 0.045, rng.uniform(0.02, 0.14)])
+        d /= np.linalg.norm(d)
+        o = CENTRE + d * (radius(bvh, d[None])[0] + 0.020)
+        tan = np.array([side * 0.6, 0.7, -0.5]) + rng.normal(0, 0.35, 3)
+        tan -= d * tan.dot(d)
+        tan /= np.linalg.norm(tan)
+        L = rng.uniform(0.02, 0.05)
+        parts.append(strand([o, o + d * 0.006 + tan * L * 0.4, o + d * 0.007 + tan * L * 0.8, o - d * 0.002 + tan * L * 1.2], 0.00036, 9, d, 1, 3))
 
-    # Loose wisps in front of the ears.
+    # A loose S-shaped lock in front of each ear.
     for side in (1, -1):
-        for dx, w, L in ((0, 0.0036, 0.150), (0.004, 0.0022, 0.118), (-0.003, 0.0014, 0.170)):
-            x = side * (0.1350 + dx)
-            top = np.array([side * 0.129, -0.072, z0 + 0.020])
-            t = np.linspace(0, 1, 7)
-            pts = [top + np.array([(x - top[0]) + side * (0.011 * np.sin(5.6 * q) - 0.010 * q), -0.016 - 0.012 * np.sin(4 * q + dx * 200), -L * q]) * [min(1, q * 4), 1, 1] for q in t]
-            p = catmull(pts, 26)
-            tt = np.linspace(0, 1, 26)
-            parts.append(sweep(p, np.repeat([[side * 0.8, -0.6, 0]], 26, 0), w * (0.5 + 0.5 * smoothstep(0, 0.2, tt)) * (1 - 0.92 * smoothstep(0.45, 1, tt)), w * 0.45, sides=6, uv_scale=(0.5, 5)))
-    return merge(parts)
+        for off, w, L, ph in ((0.0, 0.0062, 0.158, 0.0), (0.0035, 0.0040, 0.140, 0.35), (-0.0030, 0.0022, 0.172, -0.3)):
+            t = np.linspace(0, 1, 8)
+            wave = 0.0150 * np.sin(5.6 * t + ph) * smoothstep(0.05, 0.45, t)
+            x = side * (0.1180 + off + 0.0190 * smoothstep(0, 0.55, t) + wave)
+            y = -0.090 - 0.016 * np.sin(2.6 * t) - off
+            p = catmull(np.stack([x, y, z + 0.034 - L * t], 1), 34)
+            tt = np.linspace(0, 1, 34)
+            ww = w * (0.45 + 0.55 * smoothstep(0, 0.25, tt)) * (1 - 0.93 * smoothstep(0.5, 1, tt))
+            parts.append(sweep(p, np.repeat([[side * 0.55, -0.83, 0]], 34, 0), ww, ww * 0.42, sides=10, uv_scale=(0.35, 5)))
+    # Solid locks and strands have no grooves of their own.
+    shade, big = [], iter(SHADE)
+    for v, _, _ in parts:
+        sheetlike = len(v) in (420 * 34, 170 * 84, na * nb)
+        shade.append(next(big) if sheetlike else np.ones(len(v)))
+    return (*merge(parts), np.concatenate(shade))

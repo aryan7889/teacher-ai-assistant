@@ -33,6 +33,9 @@ const FACES: Record<Mood, Record<string, number>> = {
 const PAIRED = ["smile", "cheekSquint", "browOuterUp", "eyeWide", "eyeSquint", "mouthPress"];
 const SHAPE = { smile: "mouthSmile" } as Record<string, string>;
 
+/** Animated-film proportions: a slightly larger head on the same shoulders. */
+const HEAD_SIZE = 1.07;
+
 const approach = (from: number, to: number, rate: number, dt: number) => MathUtils.lerp(from, to, 1 - Math.exp(-rate * dt));
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 /** Smooth, non-repeating drift in about -1..1. */
@@ -119,6 +122,7 @@ export class TeacherAnimator {
         parentWorld: node.parent ? worldOf(node.parent) : new Quaternion(),
       });
     });
+    this.bone("Head").node.scale.setScalar(HEAD_SIZE);
     const at = (name: string) => root.worldToLocal(this.bone(name).node.getWorldPosition(new Vector3()));
     for (const [side, prefix] of [[1, "Left"], [-1, "Right"]] as const) {
       const [shoulder, elbow, wrist] = ["Arm", "ForeArm", "Hand"].map((n) => at(prefix + n));

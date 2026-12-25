@@ -1,4 +1,4 @@
-import { AudioLines, Captions, GraduationCap, Mic, type LucideIcon } from "lucide-react";
+import { CircleCheck, ListOrdered, Mic, PhoneCall, type LucideIcon } from "lucide-react";
 
 type Card = {
   title: string;
@@ -9,26 +9,30 @@ type Card = {
   body: React.ReactNode;
 };
 
-const turn = [
-  { label: "Listens", tone: "bg-sun" },
-  { label: "Thinks", tone: "bg-sky" },
-  { label: "Answers", tone: "bg-white/70" },
+const steps = [
+  { label: "Record", tone: "bg-sun" },
+  { label: "Review", tone: "bg-sky" },
+  { label: "Approve", tone: "bg-white/70" },
 ];
 
-/** Bar heights for the voice drawing, loud in the middle of each word. */
-const voice = [8, 16, 28, 38, 24, 10, 6, 18, 34, 42, 30, 14, 6, 12, 26, 36, 22, 10, 6, 14, 24, 12];
+/** Invented students, in the order their parents would be called. */
+const calls = [
+  { when: "First", who: "Kabir, missed test again", tone: "bg-sun" },
+  { when: "Next", who: "Aman, handwriting", tone: "bg-sky" },
+  { when: "Later", who: "Riya, 18 out of 20", tone: "bg-white/70" },
+];
 
 const cards: Card[] = [
   {
-    title: "Live 3D Teacher",
-    icon: GraduationCap,
+    title: "Speak Once in Class",
+    icon: Mic,
     place: "max-[359px]:hidden left-4 top-[6.5rem] sm:left-6 lg:left-[4%] lg:top-[12.5%] lg:w-60",
     delay: 0.9,
     body: (
       <>
-        <p className="text-sm text-white/85">Talk with her face to face</p>
+        <p className="text-sm text-white/85">One note for each student</p>
         <div className="mt-2.5 flex gap-1">
-          {turn.map(({ label, tone }) => (
+          {steps.map(({ label, tone }) => (
             <div key={label} className="flex-1">
               <div className={`h-1.5 rounded-full ${tone}`} />
               <p className="mt-1.5 text-xs text-white/80">{label}</p>
@@ -39,34 +43,35 @@ const cards: Card[] = [
     ),
   },
   {
-    title: "Speak or Type",
-    icon: Mic,
+    title: "You Approve First",
+    icon: CircleCheck,
     place: "hidden sm:block sm:left-6 sm:top-44 lg:left-[16%] lg:top-[29%] lg:w-56",
     delay: 1.15,
-    body: <p className="text-sm text-white/85">Ask your question either way</p>,
+    body: <p className="text-sm text-white/85">No calls until you say yes</p>,
   },
   {
-    title: "Real Lip Sync",
-    icon: AudioLines,
+    title: "Smart Call List",
+    icon: ListOrdered,
     place: "hidden sm:block sm:right-6 sm:top-44 lg:right-[4%] lg:top-[12.5%] lg:w-60",
     delay: 1.05,
     body: (
-      <>
-        <p className="text-sm text-white/85">Her lips follow every word</p>
-        <svg viewBox="0 0 200 44" className="mt-2 w-full" aria-hidden>
-          {voice.map((height, index) => (
-            <rect key={index} x={index * 9 + 3} y={22 - height / 2} width="4" height={height} rx="2" className="fill-sun" />
-          ))}
-        </svg>
-      </>
+      <ul className="space-y-1.5 text-sm text-white/85">
+        {calls.map(({ when, who, tone }) => (
+          <li key={when} className="flex items-center gap-2">
+            <span className={`size-2 shrink-0 rounded-full ${tone}`} aria-hidden />
+            <span className="w-9 shrink-0 font-semibold text-white">{when}</span>
+            <span className="text-xs">{who}</span>
+          </li>
+        ))}
+      </ul>
     ),
   },
   {
-    title: "Live Captions",
-    icon: Captions,
+    title: "AI Calls Parents",
+    icon: PhoneCall,
     place: "hidden sm:block sm:right-6 sm:top-[15.5rem] lg:right-[14%] lg:top-[33%] lg:w-56",
     delay: 1.3,
-    body: <p className="text-sm text-white/85">Read along as she speaks</p>,
+    body: <p className="text-sm text-white/85">In the language they speak</p>,
   },
 ];
 

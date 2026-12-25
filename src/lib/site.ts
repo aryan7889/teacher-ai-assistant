@@ -1,8 +1,8 @@
 export const site = {
-  name: "Teacher AI",
-  title: "Teacher AI Assistant: Teaching, Reimagined with AI",
+  name: "After Bell",
+  title: "After Bell: Speak once. Reach every parent.",
   description:
-    "Your intelligent teaching companion to simplify lesson planning, automate everyday tasks, and create more meaningful learning experiences.",
+    "After Bell turns your spoken class feedback into notes, calls each parent once you approve, and tells you who still needs you.",
 };
 
 /** `id` is the section each link scrolls to and is highlighted for. */

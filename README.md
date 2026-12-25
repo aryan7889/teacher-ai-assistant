@@ -1,6 +1,6 @@
 # teacher-ai-assistant
 
-Landing page and live 3D teacher for Teacher AI Assistant. Next.js (App Router), TypeScript, Tailwind CSS 4, Motion and Three.js.
+Landing page and live 3D teacher for After Bell: the teacher speaks once in class, approves the notes, and an AI assistant calls the parents. Next.js (App Router), TypeScript, Tailwind CSS 4, Motion and Three.js.
 
 ```bash
 npm install

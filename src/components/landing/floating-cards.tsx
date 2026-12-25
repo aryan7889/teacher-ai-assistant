@@ -78,7 +78,7 @@ const cards: Card[] = [
 /** Product glimpses around the film. Below `lg` they shrink to labels so the teacher stays in view. */
 export function FloatingCards() {
   return (
-    <ul aria-label="What Teacher AI can do" className="contents">
+    <ul aria-label="What After Bell does" className="contents">
       {cards.map(({ title, icon: Icon, place, delay, body }, index) => (
         <li key={title} className={`absolute z-10 ${place}`}>
           <div className="animate-rise" style={{ animationDelay: `${delay}s` }}>

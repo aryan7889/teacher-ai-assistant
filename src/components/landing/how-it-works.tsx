@@ -7,19 +7,19 @@ import { Reveal } from "@/components/ui/reveal";
 
 const steps = [
   {
-    title: "Set up your classroom",
-    body: "Add your classes, subjects and the topics you are covering this term.",
-    drawing: "M12 20 H84 V66 H12 Z M4 66 H92 M30 66 L24 84 M66 66 L72 84 M24 34 H52 M24 44 H64 M24 54 H44",
+    title: "Speak once in class",
+    body: "Give feedback on many students in one recording, the way you would say it anyway.",
+    drawing: "M36 24 C36 8 60 8 60 24 V46 C60 62 36 62 36 46 Z M24 44 C24 80 72 80 72 44 M48 71 V86 M34 86 H62",
   },
   {
-    title: "Let AI assist with teaching tasks",
-    body: "Ask for a plan, a quiz or a worksheet. Edit the draft until it sounds like you.",
-    drawing: "M20 78 L26 58 L66 18 L80 32 L40 72 Z M58 26 L72 40 M26 58 L40 72 M80 62 V78 M72 70 H88 M22 16 V28 M16 22 H28",
+    title: "Review and approve",
+    body: "Read one short note per student. Fix anything unclear, then approve the rest together.",
+    drawing: "M18 10 H70 V40 M18 10 V86 H48 M30 28 H58 M30 42 H56 M30 56 H46 M54 70 L66 82 L88 54",
   },
   {
-    title: "Track progress and improve learning outcomes",
-    body: "Watch understanding build week by week and act on it early.",
-    drawing: "M12 12 V82 H88 M24 66 L42 50 L56 58 L82 24 M68 24 H82 V38",
+    title: "After Bell calls, you get one report",
+    body: "See who was reached, what each parent said and who needs a call from you.",
+    drawing: "M26 12 L38 14 L42 32 L33 39 C38 50 46 58 57 63 L64 54 L82 58 L84 70 C82 80 74 84 66 83 C38 78 18 58 13 30 C12 20 18 13 26 12 Z M58 12 C74 14 82 22 84 38 M56 27 C64 28 68 32 69 40",
   },
 ];
 
@@ -46,7 +46,7 @@ export function HowItWorks() {
 
         <Reveal className="relative max-w-2xl">
           <h2 className="text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-            Three steps, then back to your class.
+            Three steps, then the evening is yours.
           </h2>
         </Reveal>
 

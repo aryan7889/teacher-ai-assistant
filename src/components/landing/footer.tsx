@@ -20,10 +20,10 @@ export function Footer() {
       <div className="relative mx-auto max-w-6xl">
         <Reveal className="flex flex-col items-center py-24 text-center lg:py-32">
           <h2 className="max-w-3xl text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
-            Be ready before the bell rings.
+            Get your evening back.
           </h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/80">
-            Set up your first class and let your assistant draft tomorrow&rsquo;s lesson.
+            Speak once in class. After Bell makes the calls and brings you the replies.
           </p>
           <ButtonLink href={routes.getStarted} className="mt-9">
             Get Started

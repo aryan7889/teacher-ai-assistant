@@ -1,156 +1,142 @@
 /**
  * Small decorative scenes for the feature cards. Each reacts to its card's
  * hover through the parent `group`; the card copy carries the meaning.
+ * Every student is invented.
  */
-import { Check } from "lucide-react";
+import { Check, Phone } from "lucide-react";
 
 const move = "transition-all duration-500 ease-settle";
 
-export function LessonVisual() {
-  const blocks = [
-    { time: "0 min", title: "Hook", detail: "Why are leaves green?", grow: 1, tone: "bg-sun-light" },
-    { time: "5 min", title: "Explore", detail: "Leaf and light experiment", grow: 2.2, tone: "bg-white" },
-    { time: "25 min", title: "Check", detail: "Exit ticket", grow: 1, tone: "bg-white" },
+export function NotesVisual() {
+  const notes = [
+    { name: "Riya S.", detail: "18 out of 20", tone: "bg-white" },
+    { name: "Kabir", detail: "Revise chapter 4", tone: "bg-sun-light" },
+    { name: "Sara", detail: "Practise fractions", tone: "bg-white" },
   ];
+  const voice = [6, 14, 22, 12, 18, 28, 16, 8, 20, 26, 14, 24, 10, 18, 8, 22, 28, 12, 18, 6];
   return (
-    <div className="flex w-full max-w-lg gap-2">
-      {blocks.map(({ time, title, detail, grow, tone }, index) => (
-        <div
-          key={title}
-          className={`min-w-0 basis-0 rounded-xl p-3 shadow-card group-hover:-translate-y-1.5 ${move} ${tone}`}
-          style={{ flexGrow: grow, transitionDelay: `${index * 70}ms` }}
-        >
-          <p className="text-xs text-ink-soft">{time}</p>
-          <p className="mt-4 font-display font-semibold">{title}</p>
-          <p className="mt-0.5 text-xs leading-snug text-ink-soft">{detail}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function QuizVisual() {
-  const options = ["Oxygen", "Carbon dioxide", "Nitrogen"];
-  return (
-    <div className="w-full max-w-72 rounded-2xl bg-white p-4 shadow-card">
-      <p className="font-display text-sm font-semibold">Which gas do plants take in?</p>
-      <div className="mt-3 space-y-1.5">
-        {options.map((option) => {
-          const correct = option === "Carbon dioxide";
-          return (
-            <div
-              key={option}
-              className={`flex items-center justify-between rounded-lg border border-ink/10 px-3 py-1.5 text-sm ${move} ${
-                correct ? "group-hover:border-blazer group-hover:bg-blazer group-hover:text-white" : ""
-              }`}
-            >
-              {option}
-              {correct && <Check className={`size-4 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 ${move}`} />}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-export function PerformanceVisual() {
-  const topics = [
-    { name: "Fractions", value: 86, tone: "bg-blazer" },
-    { name: "Decimals", value: 72, tone: "bg-blazer" },
-    { name: "Ratio", value: 41, tone: "bg-blush" },
-    { name: "Angles", value: 78, tone: "bg-blazer" },
-  ];
-  return (
-    <div className="w-full max-w-72 space-y-3">
-      {topics.map(({ name, value, tone }, index) => (
-        <div key={name} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-sm">
-          <span>{name}</span>
-          <span className="h-3 rounded-full bg-white">
-            <span
-              className={`block h-full origin-left scale-x-90 rounded-full group-hover:scale-x-100 ${move} ${tone}`}
-              style={{ width: `${value}%`, transitionDelay: `${index * 60}ms` }}
-            />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function AttendanceVisual() {
-  const absent = new Set([9, 20]);
-  return (
-    <div className="flex items-center gap-7">
-      <div className="grid grid-cols-7 gap-2">
-        {Array.from({ length: 28 }, (_, seat) => (
-          <span
-            key={seat}
-            className={`h-6 w-7 rounded-md sm:w-9 ${move} ${
-              absent.has(seat) ? "border-2 border-dashed border-blush" : "bg-white shadow-card group-hover:bg-sun"
-            }`}
-            style={{ transitionDelay: `${(seat % 7) * 35 + Math.floor(seat / 7) * 35}ms` }}
-          />
+    <div className="w-full max-w-lg">
+      <div className="flex h-8 items-center justify-center gap-1.5">
+        {voice.map((height, index) => (
+          <span key={index} className={`w-1.5 rounded-full bg-blazer group-hover:scale-y-125 ${move}`} style={{ height, transitionDelay: `${index * 20}ms` }} />
         ))}
       </div>
-      <p className="hidden text-sm leading-snug text-ink-soft md:block">
-        <span className="block font-display text-4xl font-bold text-ink">26</span>
-        of 28 present
-      </p>
+      <div className="mt-4 flex gap-2">
+        {notes.map(({ name, detail, tone }, index) => (
+          <div
+            key={name}
+            className={`min-w-0 flex-1 rounded-xl p-3 shadow-card group-hover:-translate-y-1.5 ${move} ${tone}`}
+            style={{ transitionDelay: `${index * 70}ms` }}
+          >
+            <p className="font-display font-semibold">{name}</p>
+            <p className="mt-1 text-xs leading-snug text-ink-soft">{detail}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
-export function MaterialsVisual() {
-  const sheets = [
-    { name: "Handout", pose: "-rotate-6 -translate-x-20 group-hover:-rotate-12 group-hover:-translate-x-28", tone: "bg-sky/80" },
-    { name: "Slides", pose: "rotate-6 translate-x-20 group-hover:rotate-12 group-hover:translate-x-28", tone: "bg-sun" },
-    { name: "Worksheet", pose: "group-hover:-translate-y-2", tone: "bg-blazer" },
+export function NameVisual() {
+  return (
+    <div className="w-full max-w-72 rounded-2xl bg-white p-4 shadow-card">
+      <p className="font-display text-sm font-semibold">Which Riya did you mean?</p>
+      <div className="mt-3 space-y-1.5">
+        {["Riya Sharma", "Riya Verma"].map((name, index) => (
+          <div
+            key={name}
+            className={`flex items-center justify-between rounded-lg border border-ink/10 px-3 py-2 text-sm ${move} ${
+              index === 0 ? "group-hover:border-blazer group-hover:bg-blazer group-hover:text-white" : ""
+            }`}
+          >
+            {name}
+            {index === 0 && <Check className={`size-4 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 ${move}`} />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function MemoryVisual() {
+  const history = [
+    { when: "10 days ago", what: "Missed the test", again: false },
+    { when: "Today", what: "Missed the test again", again: true },
   ];
   return (
-    <div className="relative h-36 w-28">
-      {sheets.map(({ name, pose, tone }) => (
-        <div key={name} className={`absolute inset-0 rounded-xl bg-white p-3 shadow-card ${move} ${pose}`}>
-          <div className={`h-8 rounded-md ${tone}`} />
-          <p className="mt-2 text-xs font-semibold">{name}</p>
-          <div className="mt-2 space-y-1.5">
-            <div className="h-1 rounded bg-ink/12" />
-            <div className="h-1 rounded bg-ink/12" />
-            <div className="h-1 w-2/3 rounded bg-ink/12" />
-          </div>
+    <div className="w-full max-w-72">
+      <p className="font-display font-semibold">Kabir</p>
+      <ol className="relative mt-3 space-y-3 before:absolute before:bottom-6 before:left-[0.4375rem] before:top-6 before:w-0.5 before:bg-blazer/30">
+        {history.map(({ when, what, again }) => (
+          <li key={when} className="relative flex items-center gap-3">
+            <span className={`size-4 shrink-0 rounded-full border-[3px] border-white shadow-card ${move} ${again ? "bg-blush group-hover:scale-125" : "bg-blazer"}`} />
+            <span className={`flex-1 rounded-xl bg-white px-3 py-2 text-sm shadow-card ${move} ${again ? "group-hover:translate-x-1" : ""}`}>
+              <span className="block text-xs text-ink-soft">{when}</span>
+              {what}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function CallListVisual() {
+  const rows = [
+    { when: "First", name: "Kabir", reason: "Missed test, 2nd time", tone: "bg-sun" },
+    { when: "Next", name: "Aman", reason: "Handwriting", tone: "bg-sky/50" },
+    { when: "Later", name: "Dev", reason: "Excellent week", tone: "bg-ink/10" },
+  ];
+  return (
+    <div className="w-full max-w-md space-y-2">
+      {rows.map(({ when, name, reason, tone }, index) => (
+        <div
+          key={name}
+          className={`flex items-center gap-3 rounded-xl bg-white p-2 pr-4 text-sm shadow-card ${move} ${index === 0 ? "group-hover:-translate-y-1 group-hover:shadow-lift" : ""}`}
+        >
+          <span className={`w-14 shrink-0 rounded-lg py-1.5 text-center text-xs font-semibold ${tone}`}>{when}</span>
+          <span className="font-semibold">{name}</span>
+          <span className="ml-auto text-right text-xs text-ink-soft">{reason}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export function PathsVisual() {
-  const paths = [
-    { d: "M20 80 C110 80 120 24 210 24 S290 24 330 24", y: 24, label: "Stretch", tone: "stroke-sun" },
-    { d: "M20 80 H330", y: 80, label: "On track", tone: "stroke-blazer" },
-    { d: "M20 80 C110 80 120 136 210 136 S290 136 330 136", y: 136, label: "Revisit", tone: "stroke-sky" },
-  ];
+export function OneCallVisual() {
+  const items = ["Sara\u2019s feedback", "Dev\u2019s feedback", "School message"];
   return (
-    <svg viewBox="0 0 420 160" className="w-full max-w-md">
-      {paths.map(({ d, y, label, tone }) => (
-        <g key={label}>
-          <path d={d} fill="none" strokeWidth="4" strokeLinecap="round" className={tone} opacity="0.3" />
-          <path
-            d={d}
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray="100"
-            className={`${tone} [stroke-dashoffset:45] transition-all duration-1000 ease-settle group-hover:[stroke-dashoffset:0]`}
-          />
-          <circle cx="330" cy={y} r="7" strokeWidth="4" className={`fill-white ${tone}`} />
-          <text x="348" y={y + 5} className="fill-ink text-[15px] font-medium">
-            {label}
-          </text>
-        </g>
-      ))}
-      <circle cx="20" cy="80" r="10" className="fill-ink" />
-    </svg>
+    <div className="flex w-full max-w-md items-center justify-center gap-4 sm:gap-6">
+      <div className="space-y-2">
+        {items.map((item, index) => (
+          <p
+            key={item}
+            className={`rounded-xl bg-white px-3.5 py-2 text-sm shadow-card group-hover:translate-x-2 ${move}`}
+            style={{ transitionDelay: `${index * 60}ms` }}
+          >
+            {item}
+          </p>
+        ))}
+      </div>
+      <svg viewBox="0 0 60 120" className="h-28 w-12 shrink-0" fill="none" strokeWidth="3" strokeLinecap="round">
+        <path d="M2 16 C34 16 28 60 58 60 M2 60 H58 M2 104 C34 104 28 60 58 60" className="stroke-blazer/40" />
+      </svg>
+      <span className={`grid size-16 shrink-0 place-items-center rounded-full bg-blazer text-white shadow-card group-hover:scale-110 group-hover:bg-sun group-hover:text-ink ${move}`}>
+        <Phone className="size-7" />
+      </span>
+    </div>
+  );
+}
+
+export function ParentVisual() {
+  return (
+    <div className="w-full max-w-sm space-y-2.5 text-sm">
+      <p className={`w-fit max-w-[80%] rounded-2xl rounded-bl-md bg-white px-4 py-2.5 shadow-card ${move} group-hover:-translate-y-1`}>
+        How did Aman do this week?
+      </p>
+      <p className={`ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-blazer px-4 py-2.5 text-white shadow-card delay-75 ${move} group-hover:-translate-y-1`}>
+        Good effort. His teacher suggests more practice with handwriting.
+      </p>
+    </div>
   );
 }

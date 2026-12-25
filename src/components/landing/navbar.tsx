@@ -54,7 +54,7 @@ export function Navbar() {
     <header ref={header} className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 text-white sm:px-6 sm:pt-4">
       <div className="mx-auto max-w-6xl animate-rise">
         <div className="glass pointer-events-auto flex h-16 bg-ink/80 items-center justify-between rounded-full pl-4 pr-3">
-          <Link href="/#home" aria-label="Teacher AI, home" className="flex rounded-full">
+          <Link href="/#home" aria-label="After Bell, home" className="flex rounded-full">
             <Logo />
           </Link>
 

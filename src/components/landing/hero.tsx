@@ -88,7 +88,7 @@ function AssistantNote() {
         <Sparkles className="size-4 shrink-0 text-sun" aria-hidden />
         <span>
           <span className="font-semibold">Teaching Assistant</span>
-          <span className="ml-2 text-white/85 max-sm:hidden">Friday&rsquo;s quiz is drafted. Want a look?</span>
+          <span className="ml-2 text-white/85 max-sm:hidden">Ask me a question and I&rsquo;ll explain it.</span>
         </span>
         <span aria-hidden className="flex gap-1">
           {[0, 0.2, 0.4].map((delay) => (

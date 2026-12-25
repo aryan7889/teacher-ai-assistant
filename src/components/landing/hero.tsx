@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useRef } from "react";
-import { StartRecordingButton } from "@/components/teacher/class-entry";
+import { StartRecordingButton } from "@/components/classroom/class-entry";
 import { ButtonLink } from "@/components/ui/button-link";
 import { routes, site } from "@/lib/site";
 import { ClassroomFilm } from "./classroom-film";

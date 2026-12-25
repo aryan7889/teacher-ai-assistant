@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Classroom } from "@/components/teacher/classroom";
+import { Classroom } from "@/components/classroom/classroom";
 
 export const metadata: Metadata = {
-  title: "Classroom",
-  description: "Talk with your AI teacher face to face.",
+  title: "Record",
+  description: "Record feedback for the whole class in one go.",
 };
 
 export default function ClassroomPage() {

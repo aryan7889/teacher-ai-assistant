@@ -5,14 +5,13 @@ import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { unlockAudio } from "@/lib/teacher/audio";
 import { routes } from "@/lib/site";
 
 type Entry = {
   enter: (from: DOMRect) => void;
   /** The classroom calls this once it has something to show. */
   arrive: () => void;
-  /** True once if the learner came in through a Start Recording button. */
+  /** True once if the visitor came in through a Start Recording button. */
   claimStart: () => boolean;
 };
 
@@ -42,7 +41,6 @@ export function ClassEntryProvider({ children }: { children: React.ReactNode }) 
     return wanted;
   }, []);
   const enter = useCallback((from: DOMRect) => {
-    unlockAudio();
     wantsStart.current = true;
     setOrigin(`${from.x + from.width / 2}px ${from.y + from.height / 2}px`);
     clearTimeout(safety.current);
@@ -67,7 +65,7 @@ export function ClassEntryProvider({ children }: { children: React.ReactNode }) 
               if (typeof done === "object" && "clipPath" in done || (still && typeof done === "object" && "opacity" in done && done.opacity === 1)) router.push(routes.classroom);
             }}
           >
-            <p className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">Your teacher is on her way</p>
+            <p className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">Your classroom is ready</p>
           </m.div>
         )}
       </AnimatePresence>
@@ -83,7 +81,6 @@ export function StartRecordingButton({ className = "" }: { className?: string })
     if (warmed.current) return;
     warmed.current = true;
     router.prefetch(routes.classroom);
-    void fetch("/teacher/teacher.glb", { priority: "low" }).catch(() => {});
   };
   return (
     <button

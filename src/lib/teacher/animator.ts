@@ -19,7 +19,7 @@ const ARMS = {
   offer: { upper: [0.42, -0.92, 0.16], fore: [0.34, 0.2, 0.9], hand: [0.5, 0.18, 0.8], palm: [-0.2, 0.95, -0.1], curl: 0.15 },
   heart: { upper: [0.34, -0.9, 0.24], fore: [-0.8, 0.34, 0.5], hand: [-0.95, 0.24, 0.08], palm: [-0.05, -0.1, -1], curl: 0.12 },
   wave: { upper: [0.5, -0.82, 0.3], fore: [0.3, 0.92, 0.3], hand: [0.12, 1, 0.08], palm: [-0.1, -0.05, 1], curl: 0.08 },
-  chin: { upper: [0.16, -0.86, 0.46], fore: [-0.42, 0.88, 0.16], hand: [-0.42, 0.86, -0.1], palm: [-0.3, 0.1, -0.95], curl: 1.0 },
+  chin: { upper: [0.08, -0.62, 0.76], fore: [-0.56, 0.83, 0.02], hand: [-0.42, 0.9, -0.12], palm: [-0.3, 0.1, -0.95], curl: 1.0 },
 } satisfies Record<string, ArmPose>;
 type ArmName = keyof typeof ARMS;
 
@@ -207,11 +207,14 @@ export class TeacherAnimator {
     }
     this.energy = approach(this.energy, loud, 12, dt);
 
+    // Closed lips win over the vowels on either side.
+    const lips = Math.max(visemes.PP ?? 0, visemes.FF ?? 0);
+    for (const name of Object.keys(visemes) as Viseme[]) if (name !== "PP" && name !== "FF") visemes[name]! *= 1 - 0.85 * lips;
     // Shapes that would stretch the lips past natural when they pile up are scaled together.
     const total = Object.values(visemes).reduce((a, b) => a + b, 0);
     const fit = total > 1 ? 1 / total : 1;
     for (const name of ["PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "I", "O", "U"] as const) {
-      this.ease(`viseme_${name}`, (visemes[name] ?? 0) * fit * 0.95, 34, dt);
+      this.ease(`viseme_${name}`, (visemes[name] ?? 0) * fit * 0.95, name === "PP" || name === "FF" ? 70 : 40, dt);
     }
     const open = ((visemes.aa ?? 0) + (visemes.O ?? 0) * 0.6 + (visemes.E ?? 0) * 0.5) * fit;
     this.ease("jawOpen", open * loud * 0.2, 28, dt);

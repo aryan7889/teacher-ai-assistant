@@ -57,6 +57,8 @@ function measure(samples: Float32Array, rate: number): Features {
 
 const VOWELS = new Set<Phone>(["aa", "E", "I", "O", "U"]);
 const HISSES = new Set<Phone>(["SS", "CH"]);
+/** Shapes the eye checks first: lips must visibly meet, however brief the sound. */
+const LIPS = new Set<Phone>(["PP", "FF"]);
 const CLOSURES = new Set<Phone>(["PP", "DD", "kk"]);
 
 /** Typical relative length, used only as a gentle prior. */
@@ -154,7 +156,7 @@ export function buildTrack(text: string, samples: Float32Array, rate: number): S
     let loud = 0;
     while (g < frames && keys[g] === keys[f]) loud = Math.max(loud, features.energy[g++]);
     const viseme = labels[f];
-    if (viseme !== "sil") cues.push({ viseme, start: f * HOP, end: g * HOP, gain: 0.55 + 0.45 * loud });
+    if (viseme !== "sil") cues.push({ viseme, start: f * HOP, end: g * HOP, gain: LIPS.has(viseme) ? 1 : 0.55 + 0.45 * loud });
     f = g;
   }
   return { cues, energy: features.energy, wordStarts, duration: samples.length / rate };
@@ -167,8 +169,9 @@ export function sampleTrack(track: SpeechTrack, t: number, out: Partial<Record<V
   for (const cue of track.cues) {
     if (cue.end + 0.09 < t) continue;
     if (cue.start - LEAD > t) break;
-    const rise = Math.min(1, (t - (cue.start - LEAD)) / 0.07);
-    const fall = Math.min(1, (cue.end + 0.05 - t) / 0.08);
+    const quick = LIPS.has(cue.viseme);
+    const rise = Math.min(1, (t - (cue.start - LEAD)) / (quick ? 0.04 : 0.07));
+    const fall = Math.min(1, (cue.end + 0.05 - t) / (quick ? 0.05 : 0.08));
     const w = Math.max(0, Math.min(rise, fall));
     out[cue.viseme] = Math.max(out[cue.viseme] ?? 0, w * w * (3 - 2 * w) * cue.gain);
   }

@@ -159,6 +159,48 @@ test("a name heard in another spelling is remembered", async () => {
   assert.deepEqual([second.studentId !== null, second.reasons], [true, []]);
 });
 
+test("a misheard name can be moved to a new student, wording and all", async () => {
+  speech = "Riya Sharma, practise fractions.";
+  whoReplies = [reply("1: Riya Sharma")];
+  noteReply = "Summary: Riya Sharma needs more practice. Riya can do it.\nGood: -\nWork on: Riya's fractions";
+  const id = await record();
+  const [riya] = pipeline.view(id)!.notes;
+  assert.equal(await pipeline.changeNote(riya.id, { newStudent: { name: "Arya Sen", className: null } }), "ok");
+  const v = pipeline.view(id)!;
+  assert.equal(v.notes.length, 1);
+  assert.equal(v.notes[0].summary, "Arya needs more practice. Arya can do it.");
+  assert.deepEqual(v.notes[0].improvements, ["Arya's fractions"]);
+  assert.deepEqual(v.notes[0].quotes, ["Riya Sharma, practise fractions."], "what was heard never changes");
+  assert.deepEqual(v.notes[0].reasons, []);
+  assert.deepEqual(v.students.find((s) => s.name === "Arya Sen")!.aliases, [], "Riya must not mean Arya next time");
+});
+
+test("some of a note can be moved to another student", async () => {
+  speech = "Ishaan, well done. Now Ishaan, practise fractions.";
+  whoReplies = [reply("1: Ishaan\n2: Ishaan")];
+  const id = await record();
+  const [ishaan] = pipeline.view(id)!.notes;
+  calls = [];
+  assert.equal(await pipeline.changeNote(ishaan.id, { studentId: 1, lines: [1] }), "ok");
+  const [rest, moved] = pipeline.view(id)!.notes;
+  assert.deepEqual([rest.studentId, rest.quotes, rest.issueTags], [3, ["Ishaan, well done."], []]);
+  assert.deepEqual([moved.studentId, moved.quotes, moved.issueTags, moved.reasons], [1, ["Now Ishaan, practise fractions."], ["concept_gap"], []]);
+  assert.ok(calls.filter(isNote).some((c) => c.body.messages[1].content === "Student: Aman\nLines: Now Aman, practise fractions."));
+  pipeline.approveClear(id);
+  assert.equal(await pipeline.changeNote(moved.id, { studentId: 2, lines: [0] }), "locked");
+});
+
+test("moving part of a safety note never lets it through", async () => {
+  speech = "Kabir, well done. Kabir is hurt.";
+  whoReplies = [reply("1: Kabir\n2: Kabir")];
+  const id = await record();
+  const [note] = pipeline.view(id)!.notes;
+  const { run } = await import("../db.ts");
+  run("UPDATE notes SET safety = 0.9, status = 'teacher_only' WHERE id = ?", note.id);
+  await pipeline.changeNote(note.id, { studentId: 1, lines: [1] });
+  assert.deepEqual(pipeline.view(id)!.notes.map((n) => n.status), ["teacher_only", "teacher_only"]);
+});
+
 test("without a key nothing is sent", async () => {
   delete process.env.SARVAM_API_KEY;
   assert.match(pipeline.view(await record())!.error!, /SARVAM_API_KEY is missing/);

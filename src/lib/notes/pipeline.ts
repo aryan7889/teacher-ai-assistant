@@ -5,7 +5,7 @@ import { queueNotes } from "../calls/queue.ts";
 import { transaction } from "../db.ts";
 import { dataFolder, practiceMode } from "./config.ts";
 import * as practice from "./practice.ts";
-import { draftStatus, findRepeats, matchName, otherNames, parseSplit, rankSpeakers, resolveEntries, reviewReasons, teacherLines, toNote } from "./rules.ts";
+import { draftStatus, findRepeats, matchName, otherNames, parseSplit, rankSpeakers, resolveEntries, reviewReasons, swapName, teacherLines, toNote } from "./rules.ts";
 import * as sarvam from "./sarvam.ts";
 import * as store from "./store.ts";
 import type { NewNote, Note, NoteView, RecordingView } from "./types.ts";
@@ -125,19 +125,59 @@ export function view(id: number): RecordingView | null {
 }
 
 export type NewStudent = { name: string; className: string | null };
-export type NoteChange = { studentId?: number; newStudent?: NewStudent; summary?: string; strengths?: string[]; improvements?: string[]; textSure?: true; removed?: boolean };
+export type NoteChange = {
+  studentId?: number;
+  newStudent?: NewStudent;
+  /** With a student: move only these of the note's quotes, counted from 0, into a note of their own. */
+  lines?: number[];
+  summary?: string;
+  strengths?: string[];
+  improvements?: string[];
+  textSure?: true;
+  removed?: boolean;
+};
+export type ChangeResult = "ok" | "missing" | "locked" | "exists";
 
-export async function changeNote(id: number, change: NoteChange): Promise<"ok" | "missing" | "locked" | "exists"> {
+const same = (a: string | null, b: string | null) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+const known = ({ name, className }: NewStudent) => store.listStudents().some((s) => same(s.name, name) && same(s.className, className));
+
+/** Null when this student is already in the list. */
+export const addStudent = (student: NewStudent, aliases: string[] = []) =>
+  transaction(() => (known(student) ? null : store.addStudent(student.name, student.className, aliases)));
+
+/** Everything the wrong child may be called in a note that is moving to someone else. */
+function namesIn(note: Note) {
+  const before = store.listStudents().find((s) => s.id === note.studentId);
+  return [note.heardName, ...(before ? [before.name, before.name.split(" ")[0], ...before.aliases] : [])];
+}
+
+/** Finds or adds the student a note is really about. Null when a "new" student already exists. */
+function settleStudent(change: NoteChange, heard: string) {
+  if (change.studentId !== undefined) return change.studentId;
+  const { name } = change.newStudent!;
+  // Remember a name written in another script, such as आदित्य for Aditya. A misheard name is not
+  // remembered: it may be a real name, and the next child called that would be taken for this one.
+  const otherScript = /\p{L}/u.test(heard) && /\p{Script=Latin}/u.test(heard) !== /\p{Script=Latin}/u.test(name);
+  return addStudent(change.newStudent!, otherScript ? [heard.trim()] : []);
+}
+
+export async function changeNote(id: number, change: NoteChange): Promise<ChangeResult> {
   const before = store.getNote(id);
   if (!before) return "missing";
   if (before.status === "approved") return "locked";
+  if (change.newStudent && known(change.newStudent)) return "exists";
+  const moving = change.studentId !== undefined || !!change.newStudent;
+  if (moving && change.lines) {
+    const lines = [...new Set(change.lines)].filter((n) => n < before.quotes.length);
+    if (!lines.length) return "locked"; // The page is showing an older version of this note.
+    if (lines.length < before.quotes.length) return moveLines(before, { ...change, lines });
+  }
+
   const next: Partial<Note> = {};
-  if (change.studentId !== undefined) Object.assign(next, { studentId: change.studentId, studentSure: true });
   if (change.textSure) next.textSure = true;
   const wording = { summary: change.summary ?? before.summary, strengths: change.strengths ?? before.strengths, improvements: change.improvements ?? before.improvements };
   if (change.summary !== undefined || change.strengths || change.improvements) {
-    const recording = before.recordingId === null ? null : store.getRecording(before.recordingId);
-    const fresh = await serviceFor(recording?.practice ?? practiceMode()).score(wording, before.quotes);
+    const fresh = await serviceOf(before).score(wording, before.quotes);
     // Editing can raise the safety flag but never clear it.
     Object.assign(next, wording, fresh, { textSure: true, safety: Math.max(before.safety, fresh.safety) });
   }
@@ -145,20 +185,53 @@ export async function changeNote(id: number, change: NoteChange): Promise<"ok" |
     // Scoring takes a moment, and the note may have been approved meanwhile.
     const now = store.getNote(id);
     if (now.status === "approved") return "locked";
-    if (change.newStudent) {
-      const { name, className } = change.newStudent;
-      const same = (a: string | null, b: string | null) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
-      if (store.listStudents().some((s) => same(s.name, name) && same(s.className, className))) return "exists";
-      // Speech to text may spell the name differently, or in Hindi. Remember that for next time.
-      const heard = now.heardName.trim();
-      const known = !heard || [name, name.split(" ")[0]].some((n) => same(n, heard));
-      Object.assign(next, { studentId: store.addStudent(name, className, known ? [] : [heard]), studentSure: true });
-    }
     const note = { ...now, ...next };
+    if (moving) {
+      const wrong = namesIn(now);
+      const studentId = settleStudent(change, now.heardName);
+      if (studentId === null) return "exists";
+      const right = store.listStudents().find((s) => s.id === studentId)!;
+      const swap = (text: string) => swapName(text, wrong, right);
+      Object.assign(note, { studentId, studentSure: true, summary: swap(note.summary), strengths: note.strengths.map(swap), improvements: note.improvements.map(swap) });
+    }
     const removed = change.removed ?? now.status === "rejected";
     note.status = removed ? "rejected" : draftStatus(note);
     store.saveNote(note);
     settle(note.recordingId);
+    return "ok";
+  });
+}
+
+const serviceOf = (note: Note) => serviceFor((note.recordingId === null ? null : store.getRecording(note.recordingId))?.practice ?? practiceMode());
+
+/** Splits a note in two: the chosen quotes go to another student, and both notes are written again. */
+async function moveLines(before: Note, change: NoteChange): Promise<ChangeResult> {
+  const service = serviceOf(before);
+  const target = store.listStudents().find((s) => s.id === change.studentId) ?? { name: change.newStudent!.name, aliases: [] };
+  const own = store.listStudents().find((s) => s.id === before.studentId);
+  const wrong = namesIn(before);
+  const moved = before.quotes.filter((_, i) => change.lines!.includes(i));
+  const kept = before.quotes.filter((_, i) => !change.lines!.includes(i));
+  const rewrite = async (name: string, quotes: string[]) => {
+    const { issueTags, ...wording } = await service.write(name, quotes);
+    return { ...wording, issueTags, ...(await service.score(wording, quotes)), textSure: false };
+  };
+  // The quotes stay exactly as they were heard. Only the model sees the right name in them.
+  const [theirs, rest] = await Promise.all([
+    rewrite(target.name.split(" ")[0], moved.map((quote) => swapName(quote, wrong, target))),
+    rewrite(own?.name.split(" ")[0] ?? before.heardName, kept),
+  ]);
+  // A concern has to end up in one of the two. If neither shows it, neither may be called about.
+  if (draftStatus(before) === "teacher_only" && draftStatus(theirs) === "draft" && draftStatus(rest) === "draft") theirs.safety = rest.safety = before.safety;
+
+  return transaction(() => {
+    const now = store.getNote(before.id);
+    if (now.status !== before.status || now.quotes.length !== before.quotes.length) return "locked";
+    const studentId = settleStudent(change, before.heardName);
+    if (studentId === null) return "exists";
+    store.saveNote({ ...now, ...rest, quotes: kept, status: draftStatus(rest) });
+    store.addNote(now.recordingId, { ...theirs, studentId, heardName: now.heardName, studentSure: true, quotes: moved, status: draftStatus(theirs) }, now.createdAt);
+    settle(now.recordingId);
     return "ok";
   });
 }

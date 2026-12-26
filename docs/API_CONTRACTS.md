@@ -34,7 +34,8 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/recordings/{id}/approve`](#post-apirecordingsidapprove) | Teacher | Built | aryan7889 | Review |
 | [`POST /api/recordings/{id}/retry`](#post-apirecordingsidretry) | Teacher | Built, not in the spec | aryan7889 | Review |
 | [`PATCH /api/notes/{id}`](#patch-apinotesid) | Teacher | Built | aryan7889 | Review |
-| [`GET /api/students`](#get-apistudents) | Teacher | Agreed | aryan7889 | Students, School message |
+| [`POST /api/students`](#post-apistudents) | Teacher | Built | aryan7889 | Students |
+| [`GET /api/students`](#get-apistudents) | Teacher | Built | aryan7889 | Students, School message |
 | [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
 | [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Built | aryan7889 | Call list |
@@ -80,7 +81,7 @@ All of these need Teacher access. `RecordingView` and its parts are defined in `
 - **Errors:** 409 if there is nothing to retry.
 
 ### PATCH /api/notes/{id}
-- **Request:** at least one of `studentId: number`, `newStudent: { name: string; className: string }` (adds the student; `className` is empty for the teacher's own class; 409 if they already exist), `summary: string`, `strengths: string[]`, `improvements: string[]`, `textSure: true`, `removed: boolean`. Each text is at most 600 characters; each list has at most 10 items.
+- **Request:** at least one of `studentId: number`, `newStudent: { name: string; className: string }` (adds the student; `className` is empty for the teacher's own class; 409 if they already exist), `lines: number[]` (with a student: moves only these quotes, counted from 0, into a new note for them), `summary: string`, `strengths: string[]`, `improvements: string[]`, `textSure: true`, `removed: boolean`. Each text is at most 600 characters; each list has at most 10 items.
 - **Response:** `RecordingView`, because one note can change what the others show. `null` for a seeded note that has no recording.
 - **Errors:** 400, 404, 409 already approved, 502 Sarvam failed and nothing was saved.
 
@@ -94,6 +95,11 @@ type CallStatus = "waiting" | "in_call" | "done" | "no_answer" | "needs_teacher"
 type ItemKind = "feedback" | "message" | "answer";
 type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "upset" | "unclear";
 ```
+
+### POST /api/students
+- **Request:** `{ name: string; className: string }`. `className` is empty for the teacher's own class.
+- **Response:** `201 { id: number }`
+- **Errors:** 400 without a name, 409 if the student already exists.
 
 ### GET /api/students
 - **Response:** `Student[]`, as in `src/lib/notes/types.ts`: `{ id, name, rollNo, aliases, className, hasParent }`. `rollNo` is 0 when unknown, and `className` is null for the teacher's own class.

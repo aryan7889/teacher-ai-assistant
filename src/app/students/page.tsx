@@ -2,6 +2,7 @@ import { ArrowRight, ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { AddStudent } from "@/components/notes/add-student";
 import { AppHeader } from "@/components/notes/app-header";
 import { day, tagLabel } from "@/lib/notes/labels";
 import { listApproved, listPersonal, listRecordings, listStudents } from "@/lib/notes/store";
@@ -21,6 +22,7 @@ export default async function StudentsPage() {
       <main className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8">
         <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">Your class</h1>
         <p className="mt-3 text-lg text-ink-soft">Everything you’ve approved about each student, newest first. The first 8 students are invented for now.</p>
+        <AddStudent />
 
         {personal.length > 0 && (
           <section className="mt-8 rounded-[2rem] bg-[#f8dfd8] p-5 sm:p-7">

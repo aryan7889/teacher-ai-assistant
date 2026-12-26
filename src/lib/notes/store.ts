@@ -77,9 +77,9 @@ export function addNote(recordingId: number | null, note: NewNote, createdAt = n
 
 export function saveNote(note: Note) {
   run(
-    `UPDATE notes SET student_id = ?, summary = ?, strengths = ?, improvements = ?, attention = ?, safety = ?, supported = ?, student_sure = ?, text_sure = ?, status = ?, approved_at = ? WHERE id = ?`,
+    `UPDATE notes SET student_id = ?, summary = ?, strengths = ?, improvements = ?, attention = ?, safety = ?, supported = ?, student_sure = ?, text_sure = ?, status = ?, approved_at = ?, quotes = ?, issue_tags = ? WHERE id = ?`,
     note.studentId, note.summary, JSON.stringify(note.strengths), JSON.stringify(note.improvements), note.attention, note.safety, note.supported,
-    Number(note.studentSure), Number(note.textSure), note.status, note.approvedAt, note.id,
+    Number(note.studentSure), Number(note.textSure), note.status, note.approvedAt, JSON.stringify(note.quotes), JSON.stringify(note.issueTags), note.id,
   );
 }
 

@@ -9,7 +9,7 @@ export default function GetStartedPage() {
   return (
     <AuthShell
       title="Let’s set up your classroom."
-      intro="Start with an account. Your classes and subjects come next."
+      intro="Start with an account. Your class list comes next."
       switchPrompt="Already have an account?"
       switchLabel="Sign in"
       switchHref={routes.signIn}

@@ -4,13 +4,13 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useRef } from "react";
-import { StartRecordingButton } from "@/components/teacher/class-entry";
+import { StartRecordingButton } from "@/components/classroom/class-entry";
 import { ButtonLink } from "@/components/ui/button-link";
 import { routes, site } from "@/lib/site";
 import { ClassroomFilm } from "./classroom-film";
 import { FloatingCards } from "./floating-cards";
 
-const headline = ["Teaching,", "Reimagined with AI."];
+const headline = ["Speak once.", "Reach every parent."];
 
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -87,8 +87,8 @@ function AssistantNote() {
       <p className="glass flex items-center gap-2.5 rounded-full py-2 pl-3 pr-4 text-sm">
         <Sparkles className="size-4 shrink-0 text-sun" aria-hidden />
         <span>
-          <span className="font-semibold">Teaching Assistant</span>
-          <span className="ml-2 text-white/85 max-sm:hidden">Friday&rsquo;s quiz is drafted. Want a look?</span>
+          <span className="font-semibold">After Bell</span>
+          <span className="ml-2 text-white/85 max-sm:hidden">2 parents need you. The rest are done.</span>
         </span>
         <span aria-hidden className="flex gap-1">
           {[0, 0.2, 0.4].map((delay) => (

@@ -15,7 +15,7 @@ export function AuthShell({ title, intro, switchPrompt, switchLabel, switchHref,
   return (
     <div className="on-light grid min-h-svh lg:grid-cols-2">
       <main className="flex flex-col px-5 py-6 sm:px-10">
-        <Link href="/" aria-label="Teacher AI, home" className="w-fit rounded-xl">
+        <Link href="/" aria-label="After Bell, home" className="w-fit rounded-xl">
           <Logo />
         </Link>
         <div className="m-auto w-full max-w-md animate-rise py-12">

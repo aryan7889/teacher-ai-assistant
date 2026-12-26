@@ -9,7 +9,7 @@ export default function SignInPage() {
   return (
     <AuthShell
       title="Welcome back."
-      intro="Your classes are where you left them."
+      intro="Your notes and call list are where you left them."
       switchPrompt="New here?"
       switchLabel="Create an account"
       switchHref={routes.getStarted}

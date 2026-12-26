@@ -1,21 +1,6 @@
-import {
-  CalendarCheck,
-  ChartNoAxesColumn,
-  Files,
-  ListChecks,
-  NotebookPen,
-  Route,
-  type LucideIcon,
-} from "lucide-react";
+import { BellRing, History, ListOrdered, Mic, PhoneCall, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
-import {
-  AttendanceVisual,
-  LessonVisual,
-  MaterialsVisual,
-  PathsVisual,
-  PerformanceVisual,
-  QuizVisual,
-} from "./feature-visuals";
+import { CallListVisual, MemoryVisual, NameVisual, NotesVisual, OneCallVisual, ParentVisual } from "./feature-visuals";
 
 type Feature = {
   title: string;
@@ -27,45 +12,45 @@ type Feature = {
 
 const features: Feature[] = [
   {
-    title: "AI Lesson Planning",
-    description: "Name the topic and the grade. Get a timed plan with objectives, activities and a check at the end.",
-    icon: NotebookPen,
-    visual: <LessonVisual />,
+    title: "One Recording, Every Student",
+    description: "Talk about the whole class in one go. After Bell writes a separate note for each student you mention.",
+    icon: Mic,
+    visual: <NotesVisual />,
     span: "lg:col-span-7",
   },
   {
-    title: "Automatic Quiz Generation",
-    description: "Turn any lesson into questions at the level you choose, with the answer key done.",
-    icon: ListChecks,
-    visual: <QuizVisual />,
+    title: "Unclear Names Come First",
+    description: "Two students called Riya? You choose which one you meant before that note can be approved.",
+    icon: UserRoundSearch,
+    visual: <NameVisual />,
     span: "lg:col-span-5",
   },
   {
-    title: "Student Performance Analysis",
-    description: "See which topics have landed and which need another pass before the test.",
-    icon: ChartNoAxesColumn,
-    visual: <PerformanceVisual />,
+    title: "Repeated Problems, Noticed",
+    description: "Approved notes build up into a history, so a second missed test in a month stands out.",
+    icon: History,
+    visual: <MemoryVisual />,
     span: "lg:col-span-5",
   },
   {
-    title: "Smart Attendance Management",
-    description: "Mark the room in seconds and notice absence patterns while there is still time to help.",
-    icon: CalendarCheck,
-    visual: <AttendanceVisual />,
+    title: "The Right Parent First",
+    description: "Students who need attention go to the top of the call list. Good news follows later.",
+    icon: ListOrdered,
+    visual: <CallListVisual />,
     span: "lg:col-span-7",
   },
   {
-    title: "Teaching Material Generation",
-    description: "Worksheets, slides and handouts that match the plan you already made.",
-    icon: Files,
-    visual: <MaterialsVisual />,
+    title: "One Call per Parent",
+    description: "Feedback, a school message, even news about two siblings: it all goes into a single call.",
+    icon: PhoneCall,
+    visual: <OneCallVisual />,
     span: "lg:col-span-6",
   },
   {
-    title: "Personalized Learning Assistance",
-    description: "Suggest the right next step for each student, whether they are catching up or racing ahead.",
-    icon: Route,
-    visual: <PathsVisual />,
+    title: "Parents Can Call In",
+    description: "A parent enters a PIN and asks about their child. The answer comes from the notes you approved.",
+    icon: BellRing,
+    visual: <ParentVisual />,
     span: "lg:col-span-6",
   },
 ];
@@ -79,10 +64,10 @@ export function Features() {
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-3xl">
           <h2 className="text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-            The work around teaching, handled.
+            The calls after school, handled.
           </h2>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Planning, marking, registers, worksheets. Teacher AI drafts it, you make it yours.
+            One recording in class, one review from you. After Bell does the calling and tells you who still needs you.
           </p>
         </Reveal>
 

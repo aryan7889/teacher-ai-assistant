@@ -1,8 +1,8 @@
 export const site = {
-  name: "Teacher AI",
-  title: "Teacher AI Assistant: Teaching, Reimagined with AI",
+  name: "After Bell",
+  title: "After Bell: Speak once. Reach every parent.",
   description:
-    "Your intelligent teaching companion to simplify lesson planning, automate everyday tasks, and create more meaningful learning experiences.",
+    "After Bell turns your spoken class feedback into notes, calls each parent once you approve, and tells you who still needs you.",
 };
 
 /** `id` is the section each link scrolls to and is highlighted for. */
@@ -13,4 +13,4 @@ export const navLinks = [
   { label: "About", id: "about" },
 ] as const;
 
-export const routes = { signIn: "/sign-in", getStarted: "/get-started", classroom: "/classroom" } as const;
+export const routes = { signIn: "/sign-in", getStarted: "/get-started", classroom: "/classroom", students: "/students", notes: (id: number) => `/notes/${id}` } as const;

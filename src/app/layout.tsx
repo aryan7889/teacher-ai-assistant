@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/figtree";
 import "./globals.css";
-import { ClassEntryProvider } from "@/components/teacher/class-entry";
+import { ClassEntryProvider } from "@/components/classroom/class-entry";
 import { MotionProvider } from "@/components/ui/motion-provider";
 import { site } from "@/lib/site";
 

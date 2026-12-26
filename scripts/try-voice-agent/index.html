@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 0: one real call</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1d1d1b; background: #fff; }
+  button, select { font: inherit; min-height: 3rem; padding: 0 1.25rem; }
+  #log { border-top: 1px solid #999; margin-top: 1rem; padding-top: 1rem; }
+  #log p { margin: .4rem 0; }
+</style>
+<h1>One real call</h1>
+<p id="missing" role="alert"></p>
+<p>This spends credits: ₹3.50 for each started minute. It stops by itself after 1 minute 50 seconds.</p>
+<ol>
+  <li>Press Start call and allow the microphone.</li>
+  <li>Listen for the parent’s name: <strong id="name"></strong>.</li>
+  <li>Say “Yes, I am Kabir’s parent.”</li>
+  <li>Listen for <strong id="chapter"></strong>, then press End call.</li>
+</ol>
+<p>
+  <label>Language <select id="language"><option>English</option><option>Hindi</option></select></label>
+  <button id="start">Start call</button>
+  <button id="end" disabled>End call</button>
+</p>
+<p role="status"><strong id="state">Not started</strong> <span id="time"></span></p>
+<ul>
+  <li>Name: <strong id="name-result">listen for it yourself</strong> (Sarvam sends no caption for the greeting)</li>
+  <li>Chapter: <strong id="chapter-result">not heard yet</strong></li>
+</ul>
+<div id="log" aria-label="What was said"></div>
+<script>window.settings = __SETTINGS__</script>
+<script type="module" src="/page.js"></script>
+</html>

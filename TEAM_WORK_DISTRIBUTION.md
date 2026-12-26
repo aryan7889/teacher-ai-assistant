@@ -72,6 +72,7 @@ Only the owner edits a file. **The most specific path wins.**
 | `src/lib/notes/sarvam.ts`, `sarvam.test.ts`, `practice.ts` | shresthachawla13 | Yes |
 | `src/lib/calls/`, `src/lib/messages/` | aryan7889 | No |
 | `src/lib/voice/`, `src/lib/report/` | shresthachawla13 | No |
+| `scripts/` | shresthachawla13 | Yes |
 | `src/app/api/recordings/`, `src/app/api/notes/` | aryan7889 | Yes |
 | `src/app/api/students/`, `src/app/api/queue/`, `src/app/api/messages/` | aryan7889 | No |
 | `src/app/api/messages/dictate/`, `src/app/api/messages/translate/` | shresthachawla13 | No |
@@ -229,6 +230,7 @@ API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending
 | T1 | Does aryan7889 accept this split? | aryan7889 | Before coding |
 | T2 | Where do we host? | aryan7889 | Phase 0 |
 | T3 | Hide or remove Sign In and Get Started, which do nothing yet? | Both | Phase 5 |
+| T4 | Add `SARVAM_VOICE_API_KEY` and the org, workspace and agent ids to `.env.example`? Voice calls need them | aryan7889 | Phase 1 |
 
 **Suggestion, not in the spec:** adding students by hand. Without the photo import, the app has only its invented class, which is enough for the demo.
 
@@ -241,9 +243,9 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | **Phase 0** | | | | |
 | Recording to approved notes, practice mode | aryan7889 | COMPLETED | None | 17 tests pass |
 | Team plan | shresthachawla13 | IN PROGRESS | None | aryan7889 approves, merged |
-| Real recording test | shresthachawla13 | NOT STARTED | Sarvam key | Five students, five right notes |
-| Both agents created | shresthachawla13 | NOT STARTED | Sarvam key | IDs work in a call |
-| Real call test, D5 answered | shresthachawla13 | NOT STARTED | Agents | The agent says the test variable |
+| Real recording test | shresthachawla13 | IN PROGRESS | Sarvam key | Five students, five right notes |
+| Both agents created | shresthachawla13 | IN PROGRESS | Sarvam key | IDs work in a call |
+| Real call test, D5 answered | shresthachawla13 | IN REVIEW | Agents | The agent says the test variable |
 | App online | aryan7889 | NOT STARTED | T2 | Microphone works, data survives a restart |
 | **Phase 1** | | | | |
 | Tables, migration, seed parents | aryan7889 | NOT STARTED | Team plan | Works on a new and an old `data` folder |

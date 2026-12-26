@@ -38,7 +38,7 @@ beforeEach(() => {
     if (url.endsWith("/status")) return Response.json({ job_state: "Completed", job_details: [{ state: "Success", outputs: [{ file_name: "0.json" }] }] });
     if (url.endsWith("/download-files")) return Response.json({ download_urls: { "0.json": { file_url: blob } } });
     if (url.endsWith("/v2/chat/completions")) {
-      const { finish_reason, content } = splitReplies.shift()!;
+      const { finish_reason, content } = splitReplies.shift() ?? reply([]);
       return Response.json({ choices: [{ finish_reason, message: { content } }] });
     }
     if (url.endsWith("/v2/systemone")) return Response.json({ answers: { attention: { score: 2 }, safety: { noul: 0.01 }, supported: { noul: 0.95 } } });
@@ -67,9 +67,9 @@ test("one voice goes straight to notes, and the audio is deleted", async () => {
 });
 
 test("a broken reply is asked for once more, then reported", async () => {
-  splitReplies = [{ finish_reason: "stop", content: "not json" }, reply([note(4, "Kabir", 1)])];
-  assert.equal(pipeline.view(await record())!.notes.length, 1);
-  splitReplies = [reply([note(99, "Kabir", 1)]), reply([note(4, "Kabir", 9)])];
+  splitReplies = [{ finish_reason: "stop", content: "not json" }, reply([note(4, "Kabir", 1), note(1, "Aman", 2)])];
+  assert.equal(pipeline.view(await record())!.notes.length, 2);
+  splitReplies = [reply([note(99, "Kabir", 1), note(1, "Aman", 2)]), reply([note(4, "Kabir", 9), note(4, "Kabir", 1), note(1, "Aman", 2)])];
   const v = pipeline.view(await record())!;
   assert.equal(v.status, "failed");
   assert.equal(v.notes.length, 0);
@@ -80,6 +80,30 @@ test("a class too long for one reply is done in halves", async () => {
   assert.equal(pipeline.view(await record())!.notes.length, 2);
   const sent = calls.filter((c) => c.url.includes("chat")).map((c) => JSON.parse(c.body.messages[1].content).teacher_lines.map((l: { line: number }) => l.line));
   assert.deepEqual(sent, [[1, 2], [1], [2]]);
+});
+
+test("blank entries for students nobody mentioned are dropped", async () => {
+  const blank = { ...note(3, "Ishaan Rao", 1), summary: "", issue_tags: [], line_numbers: [] };
+  splitReplies = [reply([note(4, "Kabir", 1), blank, note(1, "Aman", 2)])];
+  const v = pipeline.view(await record())!;
+  assert.equal(v.status, "ready", v.error ?? "");
+  assert.deepEqual(v.notes.map((n) => n.studentId), [4, 1]);
+  assert.ok(v.notMentioned.includes("Ishaan Rao"));
+});
+
+test("a student the model skipped is asked about again", async () => {
+  splitReplies = [reply([note(1, "Aman", 2)]), reply([note(1, "Aman", 2), note(4, "Kabir", 1)])];
+  const v = pipeline.view(await record())!;
+  assert.deepEqual(v.notes.map((n) => n.studentId), [1, 4], "Kabir is added, and Aman is not repeated");
+  assert.deepEqual(v.unused, []);
+});
+
+test("a line that is still skipped is shown to the teacher", async () => {
+  splitReplies = [reply([note(1, "Aman", 2)])];
+  const v = pipeline.view(await record())!;
+  assert.equal(v.status, "ready");
+  assert.deepEqual(v.unused, ["Kabir, practise fractions."]);
+  assert.equal(calls.filter((c) => c.url.includes("chat")).length, 3, "it stops after two more tries");
 });
 
 test("a refused key fails clearly, keeps the audio, and can be retried", async () => {

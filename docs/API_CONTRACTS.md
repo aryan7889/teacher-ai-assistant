@@ -215,8 +215,17 @@ The shapes below are proposals. **Parent Phone uses sample data until D1 is sett
 
 ### /api/sarvam/...
 - The guarded proxy for the Voice Agents package (spec 9.1). It allows only the one request that gets the signed call address, and only with a valid session token.
-- **Errors:** 401 without a valid token. Any other path or method is refused.
-- **Pending D5:** the docs do not name the path or the upstream address. Read them from the installed package in Phase 0. **Do not guess.**
+- **Request, sent by the package:** `GET /api/sarvam/orgs/{org}/workspaces/{workspace}/apps/{app}/url?interaction_type=call`. The three ids must be ours.
+- **Passed on to:** the same path under `https://apps.sarvam.ai/api/app-runtime/`, with the key in an `X-API-Key` header.
+- **Response:** `{ url, reference_id }`, unchanged. The browser then connects straight to `url`, so call audio does not pass through our server.
+- **Errors:** 401 without a valid token. Any other path or method is refused. Sarvam's own errors keep their status.
+- **Source (D5):** `@sarvam/voice-agents-sdk` 0.0.42, `dist/modules/socket-manager.js`. Confirmed by real calls on Dec 26. Working example: `scripts/try-voice-agent/server.mjs`.
+- **Learned from the real calls:**
+  - Voice Agents needs its own key, from Settings, API Key in its dashboard. The key for speech and chat is refused with 401.
+  - `initial_language_name` is `"English"` or `"Hindi"`, not `en-IN` or `hi-IN`.
+  - "App not found for the interaction type" (404) also means that the agent has no committed version.
+  - The greeting arrives as sound without a caption, so it is missing from `transcript` in `complete`.
+  - The dashboard stores the greeting once per language. After changing it, regenerate the translations and commit.
 
 ## 6. Pending decisions
 
@@ -228,5 +237,5 @@ The decider writes the outcome here and updates the endpoint in the same pull re
 | D2 | What does `queue/start` return outside calling hours, or with 3 calls active? | `200 { started: [], reason: "outside_hours" \| "busy" }`, as neither is a mistake by the teacher. **Settled Dec 26 as recommended** | aryan7889 | Settled |
 | D3 | What does `complete` return? | `204` with no body. The parent does not need the scoring result | shresthachawla13 | Phase 1 |
 | D4 | Does a locked PIN give its own error? | The same 401 as a wrong PIN, with a message that says to wait 15 minutes if it keeps failing. Shows a stranger nothing | shresthachawla13 | Phase 4 |
-| D5 | Path and upstream address for the signed call address | None. Read the package | shresthachawla13 | Phase 0 |
+| D5 | Path and upstream address for the signed call address | **Settled**, see [/api/sarvam](#apisarvam) | shresthachawla13 | Phase 0 |
 | D6 | Endpoint for the translation preview, which the spec shows on a screen but not in its API | `POST /api/messages/translate`, `{ text, language }` to `{ text }`, Teacher access | shresthachawla13 | Phase 4, if not cut |

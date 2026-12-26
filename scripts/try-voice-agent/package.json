@@ -1,0 +1,12 @@
+{
+  "name": "try-voice-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@sarvam/voice-agents-sdk": "0.0.42",
+    "esbuild": "0.28.2"
+  }
+}

@@ -53,7 +53,7 @@ One small pull request per row. Rows in the same phase without a "Needs" can mer
 | 9 | Ringing, answer, complete, `results.ts`, Parent Phone, all on `mock` | shresthachawla13 | 3, 5, 8, D1 | 3 |
 | 10 | `voice_agents` engine and guarded proxy | shresthachawla13 | 9, D5 | 3 |
 | 11 | Report API and screen | shresthachawla13 | 9 | 3 |
-| 12 | `dictate` | shresthachawla13 | None | 4 |
+| 12 | `dictate` | aryan7889 | None | 4 |
 | 13 | School messages, API and screen | aryan7889 | 4. The Speak button needs 12 | 4 |
 | 14 | PIN login, incoming calls, parent questions | shresthachawla13 | 9 | 4 |
 | 15 | Home | aryan7889 | 11 | 4 |

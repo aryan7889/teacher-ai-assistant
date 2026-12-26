@@ -80,7 +80,7 @@ Arrows in the code go one way: screens → routes → `src/lib` → `db.ts`.
 | `markAnswered(callJobId, tokenHash)` | aryan7889 | `answer` | True for only one caller, even if two phones answer together |
 | `openIncomingCall(guardianId, tokenHash)` | aryan7889 | `login` | Creates the incoming call and its items |
 | `finishCall(callJobId, outcome)` | aryan7889 | `results.ts` | Updates items, attempts and status in one transaction. A second call changes nothing |
-| `dictate(audio, type, vocabulary)` | shresthachawla13 | `messages/dictate` | Text only. Saves nothing |
+| `dictate(audio, type, names)` in `sarvam.ts` | aryan7889 | `messages/dictate` | Text only. Saves nothing |
 | `startCall({ callJobId, sessionToken, engine, maxSeconds, agent, onTranscript, onState, onEnd })` | shresthachawla13 | Parent Phone | Returns `{ stop() }`, the same for every engine. `engine`, `maxSeconds` and `agent` are added to the spec's list and come from `answer`. `onEnd` is called exactly once |
 
 ```ts

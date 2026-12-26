@@ -7,6 +7,11 @@ import { maySay, readItems } from "./items.ts";
 export const MAX_WORDS = 150;
 export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+/** Midnight means that only a date was given. */
+function dateAndTime(iso: string) {
+  const time = new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  return time === "00:00" ? date(iso) : `${date(iso)} at ${time}`;
+}
 const sentence = (text: string) => (/[.?!।]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
 type Line = { label: string; text: string; optional?: boolean };
@@ -36,9 +41,18 @@ export function getBrief(callJobId: number, now = new Date()): string {
       if (latest) lines.push({ label: `${name}, feedback from ${date(latest.createdAt)}:`, text: sentence(latest.summary) });
     }
     for (const item of own) {
-      if (item.kind === "message") lines.push({ label: `School message for ${name}:`, text: sentence(item.text) });
       if (item.kind === "answer") lines.push({ label: `Answer to the question “${item.question}”:`, text: sentence(item.text) });
     }
+  }
+  // Once per message, even when it is about two of their children.
+  const messages = new Map<number, { names: string[]; text: string; dueAt: string | null }>();
+  for (const item of items) {
+    if (item.kind !== "message") continue;
+    const { names } = messages.get(item.sourceId) ?? messages.set(item.sourceId, { names: [], text: item.text, dueAt: item.dueAt }).get(item.sourceId)!;
+    names.push(item.studentName);
+  }
+  for (const { names, text, dueAt } of messages.values()) {
+    lines.push({ label: `School message for ${names.join(" and ")}${dueAt ? `, date ${dateAndTime(dueAt)}` : ""}:`, text: sentence(text) });
   }
   return fit([{ label: "Parent:", text: sentence(String(job.name)) }, ...lines]);
 }

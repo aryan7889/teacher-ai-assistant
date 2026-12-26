@@ -11,7 +11,7 @@ Needs Node.js 22.18 or newer. `npm test` checks the rules and never spends Sarva
 
 | Path | What lives there |
 | --- | --- |
-| `src/app` | Routes: `/`, `/classroom`, `/notes/[id]`, `/students`, `/calls`, `/sign-in`, `/get-started`; design tokens in `globals.css` |
+| `src/app` | Routes: `/`, `/home`, `/classroom`, `/notes/[id]`, `/students`, `/calls`, `/messages`, `/sign-in`, `/get-started`; design tokens in `globals.css` |
 | `src/components/landing` | One file per landing page section |
 | `src/lib/site.ts` | Product name, navigation links, routes |
 | `src/lib/auth.ts` | `signIn` and `createAccount`, not connected yet: put your auth provider here |

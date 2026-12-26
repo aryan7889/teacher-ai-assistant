@@ -3,6 +3,7 @@
 import { Check, CircleAlert, Clock, Phone, PhoneCall, PhoneMissed } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { primary } from "@/components/notes/review";
 import type { Band, ItemKind, QueuedCall } from "@/lib/calls/types";
 import { routes } from "@/lib/site";
 
@@ -17,6 +18,8 @@ const names = new Intl.ListFormat("en-IN", { type: "conjunction" });
 export function CallList({ initial }: { initial: QueuedCall[] }) {
   const [calls, setCalls] = useState(initial);
   const [offline, setOffline] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -35,6 +38,20 @@ export function CallList({ initial }: { initial: QueuedCall[] }) {
     };
   }, []);
 
+  /** Rings the next parents, most urgent first. The list then updates by itself. */
+  async function start() {
+    setStarting(true);
+    const result = await fetch("/api/queue/start", { method: "POST" }).then((r) => (r.ok ? r.json() : null), () => null);
+    setStarting(false);
+    setNotice(
+      !result ? "The calls couldn’t be started. Check that the app is running, then try again."
+      : result.started.length ? null
+      : result.reason === "outside_hours" ? "Parents can’t be called at this time of day."
+      : result.reason === "busy" ? "Three calls are already going on. Try again when one ends."
+      : "Nobody can be called just yet. Good news waits a while, so urgent calls go out first.",
+    );
+  }
+
   const waiting = calls.filter((c) => c.status === "waiting");
   const active = calls.filter((c) => c.status === "in_call");
   const finished = calls.filter((c) => c.status !== "waiting" && c.status !== "in_call");
@@ -46,7 +63,10 @@ export function CallList({ initial }: { initial: QueuedCall[] }) {
         {waiting.length === 0 ? "No parent is waiting for a call." : `${waiting.length} ${waiting.length === 1 ? "parent is" : "parents are"} waiting for a call.`} Each parent gets one call, with everything in it.
       </p>
       {offline && <p role="alert" className="mt-5 flex items-center gap-2 font-medium text-[#9c3522]"><CircleAlert className="size-5 shrink-0" aria-hidden />Lost the connection. This list may be out of date. Still trying.</p>}
-      {waiting.length > 0 && !active.length && <p className="mt-5 rounded-2xl bg-sun-light/70 px-5 py-3.5"><strong className="font-semibold">Nobody is being called yet.</strong> Calls can start once Parent Phone is built.</p>}
+      {waiting.length > 0 && (
+        <button type="button" disabled={starting} onClick={start} className={`${primary} mt-5`}><Phone className="size-5" aria-hidden />{active.length ? "Call the Next Parents" : "Start Calls"}</button>
+      )}
+      {notice && <p role="alert" className="mt-4 flex items-start gap-2 font-medium text-[#9c3522]"><CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />{notice}</p>}
 
       {!calls.length && (
         <div className="mt-8">

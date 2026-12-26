@@ -44,6 +44,11 @@ export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "im
   return { ...known, safety: worrying ? 0.95 : known.safety };
 }
 
+export async function dictate(_audio?: Uint8Array, _type?: string, _names?: string[]) {
+  await pause();
+  return "The board exam fee is pending. Please pay it by Monday.";
+}
+
 /** Judges a practice call by a few key words. */
 export async function readCall(lines: SpokenLine[], guardianName: string): Promise<CallReading> {
   await pause();

@@ -23,7 +23,7 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | **Paired phone** | `Authorization: Bearer <phoneToken>`, from [`POST /api/parent/pair`](#post-apiparentpair). Says which parent it is | 401 missing, wrong or expired token, or the PIN was changed |
 | **Public** | No check beforehand | As listed |
 
-**Not true yet:** today the teacher password covers all of `/api`. Parent, Paired phone and Public routes work only after `src/proxy.ts` lets them past the password, and each one must check its own token first. The routes are `/api/parent/*`, `/api/calls/*` and `/api/sarvam/*`. The check that refuses requests from other sites must still cover them.
+`src/proxy.ts` lets `/api/parent/*`, `/api/calls/*` and `/api/sarvam/*` past the teacher password, so **each route there must check its own token or PIN first**. Requests from other sites are still refused.
 
 ## 2. Summary
 
@@ -42,9 +42,9 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
 | [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Built | aryan7889 | Call list |
-| [`POST /api/messages`](#post-apimessages) | Teacher | Agreed | aryan7889 | School message |
-| [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Agreed | aryan7889 | School message |
-| [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Agreed | shresthachawla13 | School message |
+| [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
+| [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Built | aryan7889 | School message |
+| [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/parent/pair`](#post-apiparentpair) | Public | Built, not in the spec | shresthachawla13 | Parent Phone |
 | [`GET /api/calls/ringing`](#get-apicallsringing) | Paired phone | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Paired phone | Built | shresthachawla13 | Parent Phone |
@@ -155,7 +155,11 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ### POST /api/messages
 - **Request:** `{ text: string; type: "fee" | "extra_class" | "general"; dueAt: string | null; studentIds: number[] }`
 - **Response:** `201 { id, text, type, dueAt, studentIds, status: "draft" }`. Nothing is queued yet.
-- **Errors:** 400 for empty text, no students, an unknown student or an unknown type.
+- **Errors:** 400 for empty text, more than 300 characters, no students, an unknown student or type, a date that has passed, or a text that names a child to another family.
+- `dueAt` at midnight in India means that only a date was given. The brief then leaves out the time.
+
+### DELETE /api/messages/{id}
+- Deletes a draft. **Errors:** 409 once it is approved.
 
 ### POST /api/messages/{id}/approve
 - **Response:** the message with `status: "approved"`. Joins waiting calls. Safe to repeat.
@@ -164,7 +168,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ### POST /api/messages/dictate
 - **Request:** raw audio as the body, with the same types as `POST /api/recordings`. At most 30 seconds, which is Dictate's limit.
 - **Response:** `{ text: string }`. The teacher can edit it. Nothing is saved.
-- **Errors:** 400 empty, 413 too long, 415, 502 Sarvam failed.
+- **Errors:** 400 empty, 413 too long, 415, 422 no speech heard, 502 Sarvam failed.
 
 ### GET /api/report
 - **Response:**
@@ -179,7 +183,12 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
     replies: { callId: number; guardianName: string; students: string[]; summary: string; replyType: ReplyType; at: string }[];
   }
   ```
-- Home shows `needsYou.length` as "3 need you today".
+- Home already shows "3 need you today", from `listNeedsYou()` in `src/lib/home/home.ts`. **Use that function for `needsYou` in the report too**, so both show the same number. It returns the fields above, plus `kind`, `id`, `phone` and `recordingId`.
+- It holds serious notes, calls that ended as `needs_teacher` or `no_answer`, and calls with an open question, until the teacher marks them as handled.
+
+### POST /api/handled
+- Built, by aryan7889. **Request:** `{ kind: "note" | "call"; id: number; handled: boolean }`. `false` takes it back.
+- **Response:** `{}`. **Errors:** 400, 404.
 
 ### POST /api/questions/{id}/answer
 - **Request:** `{ answer: string }`

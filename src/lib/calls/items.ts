@@ -16,7 +16,7 @@ export type CallItem = {
   rank: Rank;
   /** Why this item matters, for the call list. */
   reason: string;
-} & ({ kind: "feedback"; note: Note; earlier: Note | null } | { kind: "message"; text: string } | { kind: "answer"; question: string; text: string });
+} & ({ kind: "feedback"; note: Note; earlier: Note | null } | { kind: "message"; text: string; dueAt: string | null } | { kind: "answer"; question: string; text: string });
 
 const messageLabels: Record<string, string> = { fee: "Fee message", extra_class: "Extra class message", general: "School message" };
 
@@ -47,7 +47,7 @@ export function readItems(callJobId: number, now: Date): CallItem[] {
       if (!message) return [];
       const rank = rankMessage(message.due_at as string | null, now);
       const label = messageLabels[String(message.type)];
-      return [{ ...base, kind: "message", text: String(message.text), rank, reason: rank.band === "first" ? `${label}, due soon` : label }];
+      return [{ ...base, kind: "message", text: String(message.text), dueAt: message.due_at as string | null, rank, reason: rank.band === "first" ? `${label}, due soon` : label }];
     }
     const question = one("SELECT * FROM questions WHERE id = ? AND status = 'answered'", base.sourceId);
     return question ? [{ ...base, kind: "answer", question: String(question.text), text: String(question.answer), rank: rankAnswer(), reason: "Answer to a question" }] : [];

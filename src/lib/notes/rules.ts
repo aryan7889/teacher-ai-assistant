@@ -25,6 +25,14 @@ export function matchName(heard: string, students: Student[]) {
   return either;
 }
 
+/** The one student a name must mean. "Kabir Sethi" may be a new child, so it is not taken for Kabir Khan. */
+export function certainMatch(heard: string, students: Student[]) {
+  const matches = matchName(heard, students);
+  const name = plain(heard);
+  const [only] = matches;
+  return matches.length === 1 && [only.name, firstName(only), ...only.aliases].some((n) => plain(n) === name) ? only : null;
+}
+
 /**
  * The name as it was really spoken. A model may tidy "Riya" into "Riya Sharma",
  * which would hide that the name was unclear.
@@ -94,7 +102,7 @@ export function resolveEntries(entries: SplitEntry[], lines: string[], students:
       heardName: spoken ?? entry.heardName,
       // A shared name is never guessed. Otherwise the model's pick stays as a suggestion.
       studentId: matches.length > 1 ? null : entry.studentId,
-      studentSure: spoken !== null && matches.length === 1 && matches[0].id === entry.studentId,
+      studentSure: spoken !== null && entry.studentId !== null && certainMatch(spoken, students)?.id === entry.studentId,
     };
     const same = next.studentSure && settled.find((e) => e.studentSure && e.studentId === next.studentId);
     if (!same) {

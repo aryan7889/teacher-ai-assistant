@@ -49,6 +49,9 @@ beforeEach(() => {
       const said = calls.at(-1)!.body.state;
       return Response.json({ answers: Object.fromEntries(Object.keys(calls.at(-1)!.body.questions).map((tag) => [tag, { noul: tag === "concept_gap" && said.includes("fractions") ? 0.97 : 0.1 }])) });
     }
+    if (Object.keys(calls.at(-1)!.body?.questions ?? {}).some((q) => q.startsWith("line_"))) {
+      return Response.json({ answers: Object.fromEntries(Object.entries<string>(JSON.parse(calls.at(-1)!.body.state)).map(([key, text]) => [key, { noul: text.includes("a girl") ? 0.97 : 0.04 }])) });
+    }
     if (url.endsWith("/v2/systemone")) return Response.json({ answers: { attention: { score: 2 }, safety: { noul: 0.01 }, supported: { noul: 0.95 } } });
     throw new Error(`Unexpected request: ${url}`);
   }) as typeof fetch;
@@ -118,6 +121,42 @@ test("a refused key fails clearly, keeps the audio, and can be retried", async (
   down = false;
   await pipeline.process(id);
   assert.equal(pipeline.view(id)!.status, "ready");
+});
+
+test("new names, other classes and unnamed children all reach the teacher", async () => {
+  speech = "Good morning. Rohan, well done. Zoya from class 7 B helped us. Kabir Sethi, practise fractions. Kabir, well done. I saw a girl crying.";
+  whoReplies = [reply("1: -\n2: Rohan\n3: Zoya\n4: Kabir Sethi\n5: Kabir\n6: -")];
+  const id = await record();
+  const v = pipeline.view(id)!;
+  assert.deepEqual(v.notes.map((n) => [n.heardName, n.studentId]), [["Rohan", null], ["Zoya", null], ["Kabir Sethi", null], ["Kabir", 4], ["", null]]);
+  assert.deepEqual(v.unused, ["Good morning."]);
+  assert.ok(!calls.filter((c) => c.url.includes("chat")).some((c) => c.body.messages[1].content.includes("Aman Gupta")), "the class list would hide new names");
+
+  const [rohan, zoya, sethi, , unnamed] = v.notes;
+  assert.equal(await pipeline.changeNote(rohan.id, { newStudent: { name: "Rohan Das", className: null } }), "ok");
+  assert.equal(await pipeline.changeNote(zoya.id, { newStudent: { name: "Zoya Ali", className: "7 B" } }), "ok");
+  assert.equal(await pipeline.changeNote(sethi.id, { newStudent: { name: "kabir khan", className: null } }), "exists");
+  assert.equal(await pipeline.changeNote(sethi.id, { newStudent: { name: "Kabir Sethi", className: null } }), "ok");
+  const next = pipeline.view(id)!;
+  assert.deepEqual(next.notes.filter((n) => n.reasons.includes("student")).map((n) => n.id), [unnamed.id]);
+  assert.ok(next.notMentioned.includes("Aman Gupta") && !next.notMentioned.includes("Zoya Ali"));
+  assert.equal(pipeline.approveClear(id), 4, "a student without a parent can still be approved");
+
+  // Next time the new names are known, and a shared first name is asked about.
+  speech = "Rohan, well done. Zoya, well done. Kabir, well done.";
+  whoReplies = [reply("1: Rohan\n2: Zoya\n3: Kabir")];
+  const later = pipeline.view(await record())!;
+  assert.deepEqual(later.notes.map((n) => n.reasons), [[], [], ["student"]]);
+  assert.ok(!later.notMentioned.includes("Zoya Ali"));
+});
+
+test("a name heard in another spelling is remembered", async () => {
+  speech = "आदित्य ने अच्छा किया।";
+  whoReplies = [reply("1: आदित्य"), reply("1: आदित्य")];
+  const [first] = pipeline.view(await record())!.notes;
+  await pipeline.changeNote(first.id, { newStudent: { name: "Aditya Singh", className: null } });
+  const [second] = pipeline.view(await record())!.notes;
+  assert.deepEqual([second.studentId !== null, second.reasons], [true, []]);
 });
 
 test("without a key nothing is sent", async () => {

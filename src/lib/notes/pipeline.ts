@@ -120,13 +120,14 @@ export function view(id: number): RecordingView | null {
     speakers: rest.status === "choose_speaker" ? rankSpeakers(entries ?? []) : [],
     students,
     notes,
-    notMentioned: students.filter((s) => !mentioned.has(s.id)).map((s) => s.name),
+    notMentioned: students.filter((s) => !s.className && !mentioned.has(s.id)).map((s) => s.name),
   };
 }
 
-export type NoteChange = { studentId?: number; summary?: string; strengths?: string[]; improvements?: string[]; textSure?: true; removed?: boolean };
+export type NewStudent = { name: string; className: string | null };
+export type NoteChange = { studentId?: number; newStudent?: NewStudent; summary?: string; strengths?: string[]; improvements?: string[]; textSure?: true; removed?: boolean };
 
-export async function changeNote(id: number, change: NoteChange): Promise<"ok" | "missing" | "locked"> {
+export async function changeNote(id: number, change: NoteChange): Promise<"ok" | "missing" | "locked" | "exists"> {
   const before = store.getNote(id);
   if (!before) return "missing";
   if (before.status === "approved") return "locked";
@@ -144,6 +145,15 @@ export async function changeNote(id: number, change: NoteChange): Promise<"ok" |
     // Scoring takes a moment, and the note may have been approved meanwhile.
     const now = store.getNote(id);
     if (now.status === "approved") return "locked";
+    if (change.newStudent) {
+      const { name, className } = change.newStudent;
+      const same = (a: string | null, b: string | null) => (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+      if (store.listStudents().some((s) => same(s.name, name) && same(s.className, className))) return "exists";
+      // Speech to text may spell the name differently, or in Hindi. Remember that for next time.
+      const heard = now.heardName.trim();
+      const known = !heard || [name, name.split(" ")[0]].some((n) => same(n, heard));
+      Object.assign(next, { studentId: store.addStudent(name, className, known ? [] : [heard]), studentSure: true });
+    }
     const note = { ...now, ...next };
     const removed = change.removed ?? now.status === "rejected";
     note.status = removed ? "rejected" : draftStatus(note);

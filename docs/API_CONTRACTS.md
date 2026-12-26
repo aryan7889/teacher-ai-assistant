@@ -80,7 +80,7 @@ All of these need Teacher access. `RecordingView` and its parts are defined in `
 - **Errors:** 409 if there is nothing to retry.
 
 ### PATCH /api/notes/{id}
-- **Request:** at least one of `studentId: number`, `summary: string`, `strengths: string[]`, `improvements: string[]`, `textSure: true`, `removed: boolean`. Each text is at most 600 characters; each list has at most 10 items.
+- **Request:** at least one of `studentId: number`, `newStudent: { name: string; className: string }` (adds the student; `className` is empty for the teacher's own class; 409 if they already exist), `summary: string`, `strengths: string[]`, `improvements: string[]`, `textSure: true`, `removed: boolean`. Each text is at most 600 characters; each list has at most 10 items.
 - **Response:** `RecordingView`, because one note can change what the others show. `null` for a seeded note that has no recording.
 - **Errors:** 400, 404, 409 already approved, 502 Sarvam failed and nothing was saved.
 
@@ -96,7 +96,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ```
 
 ### GET /api/students
-- **Response:** `Student[]`, as in `src/lib/notes/types.ts`: `{ id, name, rollNo, aliases }`.
+- **Response:** `Student[]`, as in `src/lib/notes/types.ts`: `{ id, name, rollNo, aliases, className, hasParent }`. `rollNo` is 0 when unknown, and `className` is null for the teacher's own class.
 
 ### GET /api/students/{id}
 - **Response:**

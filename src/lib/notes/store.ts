@@ -5,7 +5,7 @@ import type { NewNote, Note, Recording, Student } from "./types.ts";
 
 const list = (value: SQLInputValue) => JSON.parse(String(value)) as string[];
 
-const toStudent = (r: Row): Student => ({ id: Number(r.id), name: String(r.name), rollNo: Number(r.roll_no), aliases: list(r.aliases) });
+const toStudent = (r: Row): Student => ({ id: Number(r.id), name: String(r.name), rollNo: Number(r.roll_no), aliases: list(r.aliases), className: r.class_name as string | null, hasParent: r.guardian_id !== null });
 const toRecording = (r: Row): Recording => ({
   id: Number(r.id),
   status: r.status as Recording["status"],
@@ -36,7 +36,11 @@ const toNote = (r: Row): Note => ({
   approvedAt: r.approved_at as string | null,
 });
 
-export const listStudents = () => all("SELECT * FROM students ORDER BY roll_no").map(toStudent);
+export const listStudents = () => all("SELECT * FROM students ORDER BY class_name IS NOT NULL, roll_no = 0, roll_no, name").map(toStudent);
+
+export function addStudent(name: string, className: string | null, aliases: string[]) {
+  return Number(run("INSERT INTO students (name, roll_no, aliases, class_name) VALUES (?, 0, ?, ?)", name, JSON.stringify(aliases), className).lastInsertRowid);
+}
 
 export const listRecordings = () => all("SELECT * FROM recordings ORDER BY id DESC").map(toRecording);
 export const getRecording = (id: number) => all("SELECT * FROM recordings WHERE id = ?", id).map(toRecording)[0];

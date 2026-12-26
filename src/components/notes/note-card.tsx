@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, Pencil, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Pencil, Trash2, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
 import type { NoteView, Student } from "@/lib/notes/types";
 import { tagLabel } from "@/lib/notes/labels";
@@ -22,7 +22,7 @@ export function NoteCard({ note, students, send, busy }: { note: NoteView; stude
   return (
     <li className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-xl font-semibold tracking-tight">{student && !has("student") ? student.name : `“${note.heardName}”`}</h3>
+        <h3 className="text-xl font-semibold tracking-tight">{student && !has("student") ? student.name : note.heardName ? `“${note.heardName}”` : "No name heard"}</h3>
         {tags.map((tag) => (
           <span key={tag} className={`rounded-full px-3 py-1 text-sm font-medium ${note.repeats.some((r) => r.tag === tag) ? "bg-sun-light" : "bg-ink/[0.07]"}`}>{tagLabel(tag, note.repeats)}</span>
         ))}
@@ -30,6 +30,7 @@ export function NoteCard({ note, students, send, busy }: { note: NoteView; stude
       </div>
 
       {has("student") && <PickStudent note={note} students={students} change={change} busy={busy} />}
+      {student && !has("student") && !student.hasParent && note.status !== "teacher_only" && <p className="mt-1 text-ink-soft">No parent is saved for {student.name}, so nobody will be called about this note.</p>}
       {has("other_name") && <Warning>This names another child: {note.otherNames.join(", ")}. Edit the note to take the name out.</Warning>}
       {has("unsupported") && (
         <Warning>
@@ -74,23 +75,53 @@ function Points({ label, items }: { label: string; items: string[] }) {
   return items.length > 0 && <p className="mt-1.5"><span className="font-semibold">{label}:</span> {items.join("; ")}</p>;
 }
 
-/** One tap for the likely students; everyone else is in the list. */
+/** One tap for the likely students, a list of everyone else, or a student the app doesn't know yet. */
 function PickStudent({ note, students, change, busy }: { note: NoteView; students: Student[]; change: (body: object) => Promise<boolean>; busy: boolean }) {
+  const [adding, setAdding] = useState(false);
+  const id = useId();
   const likely = [...new Set([...note.candidates, ...(note.studentId === null ? [] : [note.studentId])])];
   const others = students.filter((s) => !likely.includes(s.id));
+  const label = (s?: Student) => (s?.className ? `${s.name}, ${s.className}` : s?.name);
   return (
-    <fieldset disabled={busy} className="mt-3 rounded-2xl bg-sun-light/60 px-4 py-3.5">
-      <legend className="float-left mb-3 w-full font-semibold">Which student did you mean?</legend>
-      <div className="clear-both flex flex-wrap gap-2">
-        {likely.map((id) => (
-          <button key={id} type="button" onClick={() => change({ studentId: id })} className={solid}>{students.find((s) => s.id === id)?.name}</button>
-        ))}
-        <select aria-label="Another student" value="" onChange={(event) => change({ studentId: Number(event.target.value) })} className={`${outline} max-w-full`}>
-          <option value="" disabled>{likely.length ? "Someone else" : "Choose a student"}</option>
-          {others.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </div>
-    </fieldset>
+    <div className="mt-3 rounded-2xl bg-sun-light/60 px-4 py-3.5">
+      <p className="font-semibold">{likely.length ? "Which student did you mean?" : note.heardName ? `${note.heardName} isn’t in your student list yet.` : "Who was this about?"}</p>
+      {adding ? (
+        <form
+          className="mt-3 grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            change({ newStudent: { name: String(data.get("name")), className: String(data.get("className")) } });
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${id}-name`} className="font-semibold">Student’s full name</label>
+              <input id={`${id}-name`} name="name" required maxLength={60} defaultValue={note.heardName} autoComplete="off" autoFocus className={field} />
+            </div>
+            <div>
+              <label htmlFor={`${id}-class`} className="font-semibold">Class, if it isn’t yours</label>
+              <input id={`${id}-class`} name="className" maxLength={60} autoComplete="off" className={field} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className={solid}>Add Student</button>
+            <button type="button" onClick={() => setAdding(false)} className={outline}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {likely.map((studentId) => (
+            <button key={studentId} type="button" disabled={busy} onClick={() => change({ studentId })} className={solid}>{label(students.find((s) => s.id === studentId))}</button>
+          ))}
+          <button type="button" disabled={busy} onClick={() => setAdding(true)} className={likely.length ? outline : solid}><UserPlus className="size-4" aria-hidden />Add as a New Student</button>
+          <select aria-label="Another student" value="" disabled={busy} onChange={(event) => change({ studentId: Number(event.target.value) })} className={`${outline} max-w-full`}>
+            <option value="" disabled>{likely.length ? "Someone else" : "Choose from your list"}</option>
+            {others.map((s) => <option key={s.id} value={s.id}>{label(s)}</option>)}
+          </select>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -81,7 +81,7 @@ Arrows in the code go one way: screens → routes → `src/lib` → `db.ts`.
 | `openIncomingCall(guardianId, tokenHash)` | aryan7889 | `login` | Creates the incoming call and its items |
 | `finishCall(callJobId, outcome)` | aryan7889 | `results.ts` | Updates items, attempts and status in one transaction. A second call changes nothing |
 | `dictate(audio, type, names)` in `sarvam.ts` | aryan7889 | `messages/dictate` | Text only. Saves nothing |
-| `startCall({ callJobId, sessionToken, agent, onTranscript, onState, onEnd })` | shresthachawla13 | Parent Phone | Returns `{ stop() }`, the same for every engine. `agent` is added to the spec's list, because the engine needs the variables from `answer` |
+| `startCall({ callJobId, sessionToken, engine, maxSeconds, agent, onTranscript, onState, onEnd })` | shresthachawla13 | Parent Phone | Returns `{ stop() }`, the same for every engine. `engine`, `maxSeconds` and `agent` are added to the spec's list and come from `answer`. `onEnd` is called exactly once |
 
 ```ts
 // src/lib/calls/types.ts
@@ -160,7 +160,7 @@ stateDiagram-v2
 | "Handle personally" is never called | `rules.ts`, and again in `queueNotes` and `getBrief` | aryan7889 |
 | At most 3 tries, inside calling hours | `queue.ts` | aryan7889 |
 
-**Access:** teacher pages and routes sit behind the password in `src/proxy.ts`, whose list must grow with every new teacher page. Parent routes check a session token instead. The Sarvam key stays on the server.
+**Access:** teacher pages and routes sit behind the password in `src/proxy.ts`, whose list must grow with every new teacher page. Parent routes check a phone token or a session token instead. The Sarvam key stays on the server.
 
 **Known limits of the demo:**
 

@@ -20,9 +20,10 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | --- | --- | --- |
 | **Teacher** | HTTP Basic with `TEACHER_PASSWORD`. Optional only in practice mode | 401 wrong password, 403 request from another site, 503 no password set while practice mode is off |
 | **Parent** | `Authorization: Bearer <sessionToken>`. A token works for one call only. The database stores only its hash | 401 missing, wrong or expired token |
+| **Paired phone** | `Authorization: Bearer <phoneToken>`, from [`POST /api/parent/pair`](#post-apiparentpair). Says which parent it is | 401 missing, wrong or expired token, or the PIN was changed |
 | **Public** | No check beforehand | As listed |
 
-**Not true yet:** today the teacher password covers all of `/api`. Parent and Public routes work only after `src/proxy.ts` exempts them, and each one must check its own token first.
+`src/proxy.ts` lets `/api/parent/*`, `/api/calls/*` and `/api/sarvam/*` past the teacher password, so **each route there must check its own token or PIN first**. Requests from other sites are still refused.
 
 ## 2. Summary
 
@@ -44,11 +45,12 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Built | aryan7889 | School message |
-| [`GET /api/calls/ringing`](#get-apicallsringing) | Pending D1 | Pending D1 | shresthachawla13 | Parent Phone |
-| [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Pending D1 | Pending D1 | shresthachawla13 | Parent Phone |
-| [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Pending D3 | shresthachawla13 | Parent Phone |
-| [`POST /api/parent/login`](#post-apiparentlogin) | Public | Pending D4 | shresthachawla13 | Parent Phone |
-| [`/api/sarvam/...`](#apisarvam) | Parent | Pending D5 | shresthachawla13 | Voice Agents package |
+| [`POST /api/parent/pair`](#post-apiparentpair) | Public | Built, not in the spec | shresthachawla13 | Parent Phone |
+| [`GET /api/calls/ringing`](#get-apicallsringing) | Paired phone | Built | shresthachawla13 | Parent Phone |
+| [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Paired phone | Built | shresthachawla13 | Parent Phone |
+| [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Built | shresthachawla13 | Parent Phone |
+| [`POST /api/parent/login`](#post-apiparentlogin) | Public | Agreed | shresthachawla13 | Parent Phone |
+| [`/api/sarvam/...`](#apisarvam) | Parent | Built | shresthachawla13 | Voice Agents package |
 | [`GET /api/report`](#get-apireport) | Teacher | Agreed | shresthachawla13 | Report, Home |
 | [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Agreed | shresthachawla13 | Report |
 
@@ -193,41 +195,52 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 - **Response:** `{ id, text, answer, status: "answered" }`. The answer joins that parent's next call.
 - **Errors:** 400 empty, 404, 409 already answered.
 
-## 5. Pending: parent side
+## 5. Parent side
 
-The shapes below are proposals. **Parent Phone uses sample data until D1 is settled.**
+Pairing, ringing, answering and completing a call are built, for practice calls.
+
+### POST /api/parent/pair
+- Done once on each phone, so that it can ring for one parent.
+- **Request:** `{ phone: string; pin: string }`
+- **Response:** `{ phoneToken: string; guardianName: string }`. Parent Phone keeps the token in the browser.
+- **Errors:** the same as [`POST /api/parent/login`](#post-apiparentlogin). Both count wrong PINs together, so pairing is no way around the lock.
+- **The token** holds the parent's id and an end date 30 days away, signed with that parent's `pin_hash` (HMAC-SHA256). It needs no new table, and a new PIN from the teacher unpairs every phone. It gives no access to a brief: only answering a ringing call does.
 
 ### GET /api/calls/ringing
-- **Request:** `?guardian_id=` in the spec. See D1.
+- **Request:** nothing but the phone token. The `?guardian_id=` in the spec is not used (D1).
 - **Response:** `{ callJobId: number } | null`. It must never include a child's name or the brief. Poll every 2 seconds.
 
 ### POST /api/calls/{id}/answer
-- **Response:** `{ sessionToken: string; engine: "mock" | "voice_agents" | "turn_based"; agent: AgentSettings }`
+- **Request:** nothing but the phone token. The call must be ringing for that parent.
+- **Response:** `{ sessionToken: string; engine: "mock" | "voice_agents"; maxSeconds: number; agent: AgentSettings }`. Pass it all to `startCall`. `maxSeconds` is `MAX_CALL_SECONDS`. `engine` is `mock` in practice mode. `REAL_CALLS=true` makes it `voice_agents` while recordings stay in practice mode, only under `npm run dev`. `turn_based` was dropped because the Phase 0 call worked.
   ```ts
   type AgentSettings = {
     orgId: string; workspaceId: string; appId: string;
-    language: string;
+    language: "English" | "Hindi";
     variables: { guardian_name: string; call_brief: string };
   };
   ```
-- **Errors:** 404, 409 if it is no longer ringing or was already answered.
+- **Errors:** 401, 404 if it is not this parent's call, 409 if it is no longer ringing or was already answered, 503 if practice mode is off and the agent ids are missing. The phone then keeps ringing.
 
 ### POST /api/calls/{id}/complete
 - **Request:** `{ transcript: { role: string; content: string }[] }`. An empty list is allowed and means nothing was delivered.
-- **Response:** Pending D3.
-- **Errors:** 401. Sending it twice must not process the call twice.
+- `role` is `bot` for the assistant. Anything else is the person on the phone.
+- **Response:** `204`, at once. The result is worked out afterwards, within 20 seconds.
+- **Errors:** 400, 401 without a valid token or when the call has already ended. Sending it twice does not process the call twice.
+- If Sarvam cannot read the call, it goes to the teacher with the conversation, and nothing counts as delivered.
 
 ### POST /api/parent/login
 - **Request:** `{ phone: string; pin: string }`
+- A paired phone still asks for the PIN here, because this call shares the brief straight away.
 - **Response:** the same shape as `answer`, plus `callJobId`, for an incoming call. Only that parent's own brief.
-- **Errors:** 401 with one identical message for a wrong number and a wrong PIN. Locked for 15 minutes after five wrong tries: D4.
+- **Errors:** 401 with one identical message for a wrong number and a wrong PIN. Locked for 15 minutes after five wrong tries.
 
 ### /api/sarvam/...
 - The guarded proxy for the Voice Agents package (spec 9.1). It allows only the one request that gets the signed call address, and only with a valid session token.
 - **Request, sent by the package:** `GET /api/sarvam/orgs/{org}/workspaces/{workspace}/apps/{app}/url?interaction_type=call`. The three ids must be ours.
 - **Passed on to:** the same path under `https://apps.sarvam.ai/api/app-runtime/`, with the key in an `X-API-Key` header.
-- **Response:** `{ url, reference_id }`, unchanged. The browser then connects straight to `url`, so call audio does not pass through our server.
-- **Errors:** 401 without a valid token. Any other path or method is refused. Sarvam's own errors keep their status.
+- **Response:** `{ url, reference_id }` only. The browser then connects straight to `url`, so call audio does not pass through our server.
+- **Errors:** 401 without a valid token or once the call has ended. 404 for any other path, and in practice mode. 429 after 3 addresses for one call. 503 without `SARVAM_VOICE_API_KEY`. Sarvam's own errors keep their status, but not their text.
 - **Source (D5):** `@sarvam/voice-agents-sdk` 0.0.42, `dist/modules/socket-manager.js`. Confirmed by real calls on Dec 26. Working example: `scripts/try-voice-agent/server.mjs`.
 - **Learned from the real calls:**
   - Voice Agents needs its own key, from Settings, API Key in its dashboard. The key for speech and chat is refused with 401.
@@ -242,9 +255,9 @@ The decider writes the outcome here and updates the endpoint in the same pull re
 
 | No. | Question | Recommendation | Decides | Needed by |
 | --- | --- | --- | --- | --- |
-| D1 | How does Parent Phone prove which parent it is? The spec sends only `guardian_id`, so anyone could try numbers, answer another family's call and read the brief | Pair the phone once with number and PIN, then use that token for `ringing` and `answer` instead of `guardian_id` | shresthachawla13, agreed with aryan7889 | Before the Parent Phone API |
+| D1 | How does Parent Phone prove which parent it is? The spec sends only `guardian_id`, so anyone could try numbers, answer another family's call and read the brief | Pair the phone once with number and PIN, then use that token for `ringing` and `answer` instead of `guardian_id`. **Settled Dec 26 as recommended**, see [pair](#post-apiparentpair). aryan7889 agrees by approving the pull request | shresthachawla13, agreed with aryan7889 | Settled |
 | D2 | What does `queue/start` return outside calling hours, or with 3 calls active? | `200 { started: [], reason: "outside_hours" \| "busy" }`, as neither is a mistake by the teacher. **Settled Dec 26 as recommended** | aryan7889 | Settled |
-| D3 | What does `complete` return? | `204` with no body. The parent does not need the scoring result | shresthachawla13 | Phase 1 |
-| D4 | Does a locked PIN give its own error? | The same 401 as a wrong PIN, with a message that says to wait 15 minutes if it keeps failing. Shows a stranger nothing | shresthachawla13 | Phase 4 |
+| D3 | What does `complete` return? | `204` with no body. The parent does not need the scoring result. **Settled Dec 26 as recommended** | shresthachawla13 | Settled |
+| D4 | Does a locked PIN give its own error? | The same 401 as a wrong PIN, with a message that says to wait 15 minutes if it keeps failing. Shows a stranger nothing. **Settled Dec 26 as recommended** | shresthachawla13 | Settled |
 | D5 | Path and upstream address for the signed call address | **Settled**, see [/api/sarvam](#apisarvam) | shresthachawla13 | Phase 0 |
 | D6 | Endpoint for the translation preview, which the spec shows on a screen but not in its API | `POST /api/messages/translate`, `{ text, language }` to `{ text }`, Teacher access | shresthachawla13 | Phase 4, if not cut |

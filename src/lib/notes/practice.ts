@@ -32,6 +32,11 @@ export async function split(lines: string[]) {
   return { entries };
 }
 
+export async function write(_name: string, quotes: string[]): Promise<Pick<SplitEntry, "summary" | "strengths" | "improvements" | "issueTags">> {
+  await pause();
+  return { summary: quotes.join(" "), strengths: [], improvements: [], issueTags: [] };
+}
+
 export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "improvements">, quotes: string[]): Promise<Scores> {
   const known = samples.find((s) => quotes.includes(s.line))?.scores ?? { attention: 2, safety: 0, supported: 0.9 };
   const worrying = /\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i.test([note.summary, ...note.strengths, ...note.improvements].join(" "));

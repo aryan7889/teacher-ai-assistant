@@ -12,7 +12,7 @@ Who builds what, in which files, and by when. Read this first, then keep the [pr
 - **Main repo:** `shresthachawla13/teacher-ai-assistant`. Everything is merged into its `main`.
 - **Deadline:** Dec 30, 2026. The closing hour is not published, so submit early.
 - **Source:** the After Bell build spec. "Spec 8.4" means section 8.4 of it.
-- **Status:** approved by shresthachawla13 on Dec 26. **Waiting for aryan7889.**
+- **Status:** approved by both members on Dec 26.
 
 ## 1. Team
 
@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 17 tests in practice mode: landing page, recording, transcribe, choose speaker, split, score, review and approve, class page, teacher password. **Real Sarvam has not been tried.** Not built: parents, call list, calls, PIN, school messages, report. Sign In and Get Started are pages only.
+Built and passing 62 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, call list, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, school messages, report. Sign In and Get Started are pages only.
 
 ### Cut from the start
 
@@ -67,19 +67,22 @@ Only the owner edits a file. **The most specific path wins.**
 
 | Path | Owner | Exists |
 | --- | --- | --- |
-| `src/lib/db.ts` | aryan7889 | No |
+| `src/lib/db.ts` | aryan7889 | Yes |
 | `src/lib/notes/` | aryan7889 | Yes |
 | `src/lib/notes/sarvam.ts`, `sarvam.test.ts`, `practice.ts` | shresthachawla13 | Yes |
-| `src/lib/calls/`, `src/lib/messages/` | aryan7889 | No |
+| `src/lib/calls/` | aryan7889 | Yes |
+| `src/lib/messages/` | aryan7889 | No |
 | `src/lib/voice/`, `src/lib/report/` | shresthachawla13 | No |
 | `scripts/` | shresthachawla13 | Yes |
 | `src/app/api/recordings/`, `src/app/api/notes/` | aryan7889 | Yes |
-| `src/app/api/students/`, `src/app/api/queue/`, `src/app/api/messages/` | aryan7889 | No |
+| `src/app/api/queue/` | aryan7889 | Yes |
+| `src/app/api/students/`, `src/app/api/messages/` | aryan7889 | No |
 | `src/app/api/messages/dictate/`, `src/app/api/messages/translate/` | shresthachawla13 | No |
 | `src/app/api/calls/`, `src/app/api/parent/`, `src/app/api/sarvam/` | shresthachawla13 | No |
 | `src/app/api/report/`, `src/app/api/questions/` | shresthachawla13 | No |
 | `src/app/classroom/`, `src/app/notes/`, `src/app/students/` | aryan7889 | Yes |
-| `src/app/home/`, `src/app/calls/`, `src/app/messages/` | aryan7889 | No |
+| `src/app/calls/` | aryan7889 | Yes |
+| `src/app/home/`, `src/app/messages/` | aryan7889 | No |
 | `src/app/parent-phone/`, `src/app/report/` | shresthachawla13 | No |
 | `src/components/` | aryan7889 | Yes |
 | `src/components/parent-phone/`, `src/components/report/` | shresthachawla13 | No |
@@ -195,14 +198,14 @@ From spec 12. "Passes" means an automated test passes in practice mode.
 | Only "Riya" is said | Cannot be approved until a student is picked | aryan7889 | Passes |
 | Another student's name in a note | Needs review | aryan7889 | Passes |
 | Students not mentioned | Listed, no note | aryan7889 | Passes |
-| "Neha said someone is hurting her" | Handle personally, never in the call list | aryan7889 | Passes for notes. Call list open |
+| "Neha said someone is hurting her" | Handle personally, never in the call list | aryan7889 | Passes |
 | Aman | Handwriting shown as a repeat | aryan7889 | Passes |
-| Kabir | Call first, reason shows a repeat | aryan7889 | Repeat passes. Band open |
-| Riya Sharma | Later, 18 out of 20 kept exactly | aryan7889 | Open |
-| Sara and Dev | One call for both | aryan7889 | Open |
-| Approve twice | No duplicate calls | aryan7889 | Passes for notes. Calls open |
-| Fee message and feedback for Kabir | One call, two items | aryan7889 | Open |
-| Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Open. Added by us |
+| Kabir | Call first, reason shows a repeat | aryan7889 | Passes |
+| Riya Sharma | Later, 18 out of 20 kept exactly | aryan7889 | Passes |
+| Sara and Dev | One call for both | aryan7889 | Passes |
+| Approve twice | No duplicate calls | aryan7889 | Passes |
+| Fee message and feedback for Kabir | One call, two items | aryan7889 | Passes for the rules. Message screen open |
+| Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Passes. Added by us |
 | Kabir's parent calls first | Delivered items leave the list | shresthachawla13 | Open |
 | "I already paid" | Teacher is told | shresthachawla13 | Open |
 | Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Open |
@@ -227,7 +230,7 @@ API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending
 
 | No. | Question | Decides | Needed by |
 | --- | --- | --- | --- |
-| T1 | Does aryan7889 accept this split? | aryan7889 | Before coding |
+| T1 | Does aryan7889 accept this split? **Yes, Dec 26** | aryan7889 | Settled |
 | T2 | Where do we host? | aryan7889 | Phase 0 |
 | T3 | Hide or remove Sign In and Get Started, which do nothing yet? | Both | Phase 5 |
 | T4 | Add `SARVAM_VOICE_API_KEY` and the org, workspace and agent ids to `.env.example`? Voice calls need them | aryan7889 | Phase 1 |
@@ -242,25 +245,25 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | --- | --- | --- | --- | --- |
 | **Phase 0** | | | | |
 | Recording to approved notes, practice mode | aryan7889 | COMPLETED | None | 17 tests pass |
-| Team plan | shresthachawla13 | IN PROGRESS | None | aryan7889 approves, merged |
+| Team plan | shresthachawla13 | COMPLETED | None | aryan7889 approves, merged |
 | Real recording test | shresthachawla13 | IN PROGRESS | Sarvam key | Five students, five right notes |
 | Both agents created | shresthachawla13 | IN PROGRESS | Sarvam key | IDs work in a call |
 | Real call test, D5 answered | shresthachawla13 | IN REVIEW | Agents | The agent says the test variable |
 | App online | aryan7889 | NOT STARTED | T2 | Microphone works, data survives a restart |
 | **Phase 1** | | | | |
-| Tables, migration, seed parents | aryan7889 | NOT STARTED | Team plan | Works on a new and an old `data` folder |
+| Tables, migration, seed parents | aryan7889 | IN REVIEW | Team plan | Works on a new and an old `data` folder |
 | Password check for parent routes and new pages | aryan7889 | NOT STARTED | Team plan | Test: parent routes reachable, teacher pages not |
-| Priority | aryan7889 | NOT STARTED | Tables | Kabir first, Riya Sharma later |
-| Call list and brief | aryan7889 | NOT STARTED | Tables | No duplicates, Sara and Dev in one call |
+| Priority | aryan7889 | IN REVIEW | Tables | Kabir first, Riya Sharma later |
+| Call list and brief | aryan7889 | IN REVIEW | Tables | No duplicates, Sara and Dev in one call |
 | `startCall` with `mock` | shresthachawla13 | NOT STARTED | None | Scripted call plays and `stop()` ends it |
 | D1 settled | shresthachawla13 | NOT STARTED | None | Contract updated |
 | **Phase 2** | | | | |
-| Approval fills the call list | aryan7889 | NOT STARTED | Call list | Approving twice adds one call |
+| Approval fills the call list | aryan7889 | IN REVIEW | Call list | Approving twice adds one call |
 | Student API and page | aryan7889 | NOT STARTED | Tables | Notes and replies by date |
 | Fixes from the real recording | shresthachawla13 | NOT STARTED | Real recording test | Checkpoint 2 passes |
 | **Phase 3** | | | | |
-| Queue API and Call list screen | aryan7889 | NOT STARTED | Call list | Live status, at most 3 calls |
-| `finishCall` and stuck calls | aryan7889 | NOT STARTED | Call list | No call stays `in_call` |
+| Queue API and Call list screen (Start button waits for Parent Phone) | aryan7889 | IN REVIEW | Call list | Live status, at most 3 calls |
+| `finishCall` and stuck calls | aryan7889 | IN REVIEW | Call list | No call stays `in_call` |
 | Ringing, answer, complete, results | shresthachawla13 | NOT STARTED | D1, `finishCall`, password check | Wrong person: nothing delivered |
 | Parent Phone screen | shresthachawla13 | NOT STARTED | `startCall` | Ring, Answer, End, captions |
 | Real engine and proxy | shresthachawla13 | NOT STARTED | Real call test | No token, no call |

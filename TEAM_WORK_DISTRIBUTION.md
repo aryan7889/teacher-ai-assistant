@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 69 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, report. Sign In and Get Started are pages only.
+Built and passing 76 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, report. Sign In and Get Started are pages only.
 
 ### Cut from the start
 
@@ -83,7 +83,7 @@ Only the owner edits a file. **The most specific path wins.**
 | `src/app/classroom/`, `src/app/notes/`, `src/app/students/` | aryan7889 | Yes |
 | `src/app/calls/` | aryan7889 | Yes |
 | `src/app/messages/` | aryan7889 | Yes |
-| `src/app/home/` | aryan7889 | No |
+| `src/app/home/`, `src/lib/home/`, `src/app/api/handled/` | aryan7889 | Yes |
 | `src/app/parent-phone/`, `src/app/report/` | shresthachawla13 | No |
 | `src/components/` | aryan7889 | Yes |
 | `src/components/parent-phone/`, `src/components/report/` | shresthachawla13 | No |
@@ -148,7 +148,7 @@ The order is the spec's. Each phase ends with its [checkpoint](docs/INTEGRATION_
 | --- | --- | --- | --- | --- |
 | aryan7889 | `dictate`, first thing | None | Nothing | Speech to message text |
 | aryan7889 | School messages, API and screen | None | Phase 1, `dictate` | Merged calls |
-| aryan7889 | Home | None | Report API | Record, message, "3 need you today" |
+| aryan7889 | Home | None | None | Record, message, "3 need you today" |
 | shresthachawla13 | PIN login and incoming calls | aryan7889 provides `openIncomingCall` | Phase 3 | Parent calls first |
 | shresthachawla13 | Saved questions and teacher answers | aryan7889 provides `queueAnswer` | Phase 3 | Questions in the report |
 
@@ -272,7 +272,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | **Phase 4** | | | | |
 | `dictate` | aryan7889 | IN REVIEW | None | Spoken message becomes text |
 | School messages, API and screen | aryan7889 | IN REVIEW | Call list, `dictate` | Kabir: one call, two items |
-| Home | aryan7889 | NOT STARTED | Report API | Correct "need you" number |
+| Home | aryan7889 | IN REVIEW | None | Correct "need you" number |
 | PIN login and incoming calls | shresthachawla13 | NOT STARTED | Phase 3 | Lock works, items leave the list |
 | Questions and teacher answers | shresthachawla13 | NOT STARTED | Phase 3 | Answer joins the next call |
 | Translation preview, if time | shresthachawla13 | NOT STARTED | D6 | Hindi preview shown |

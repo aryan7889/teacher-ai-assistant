@@ -181,7 +181,12 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
     replies: { callId: number; guardianName: string; students: string[]; summary: string; replyType: ReplyType; at: string }[];
   }
   ```
-- Home shows `needsYou.length` as "3 need you today".
+- Home already shows "3 need you today", from `listNeedsYou()` in `src/lib/home/home.ts`. **Use that function for `needsYou` in the report too**, so both show the same number. It returns the fields above, plus `kind`, `id`, `phone` and `recordingId`.
+- It holds serious notes, calls that ended as `needs_teacher` or `no_answer`, and calls with an open question, until the teacher marks them as handled.
+
+### POST /api/handled
+- Built, by aryan7889. **Request:** `{ kind: "note" | "call"; id: number; handled: boolean }`. `false` takes it back.
+- **Response:** `{}`. **Errors:** 400, 404.
 
 ### POST /api/questions/{id}/answer
 - **Request:** `{ answer: string }`

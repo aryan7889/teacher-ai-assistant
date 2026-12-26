@@ -13,7 +13,7 @@ import { dataFolder } from "./notes/config.ts";
 
 export type Row = Record<string, SQLInputValue>;
 
-const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses];
+const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher];
 
 // Next reloads modules while developing. The connection survives that, but new migrations must still run on it.
 const shared = globalThis as { afterBellDb?: DatabaseSync };
@@ -183,4 +183,9 @@ function callTables(db: DatabaseSync) {
 /** 3. Students from other classes, whom the teacher can also give feedback about. */
 function otherClasses(db: DatabaseSync) {
   db.exec("ALTER TABLE students ADD COLUMN class_name TEXT");
+}
+
+/** 4. When the teacher dealt with something personally, so it stops counting as "needs you". */
+function handledByTeacher(db: DatabaseSync) {
+  db.exec("ALTER TABLE notes ADD COLUMN handled_at TEXT; ALTER TABLE call_jobs ADD COLUMN handled_at TEXT");
 }

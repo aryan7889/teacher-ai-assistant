@@ -71,7 +71,7 @@ export function Classroom({ practice }: { practice: boolean }) {
 
       <header className="absolute inset-x-0 top-0 z-20 p-4 sm:p-5">
         <Link
-          href="/"
+          href={routes.home}
           onNavigate={(event) => {
             if (unsaved && !confirm("Leave and discard this recording? Save it first if you want to keep it.")) event.preventDefault();
           }}

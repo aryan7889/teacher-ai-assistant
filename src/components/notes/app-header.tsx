@@ -8,7 +8,7 @@ const link = "inline-flex h-11 items-center gap-2 rounded-full px-4 font-semibol
 export function AppHeader() {
   return (
     <header className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 pt-5 sm:px-8">
-      <Link href="/" aria-label="After Bell, home" className="rounded-xl">
+      <Link href={routes.home} aria-label="After Bell, home" className="rounded-xl">
         <Logo />
       </Link>
       <nav aria-label="Class" className="flex">

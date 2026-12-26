@@ -62,7 +62,7 @@ export function updateRecording(id: number, change: Partial<Pick<Recording, "sta
 
 export const listNotes = (recordingId: number) => all("SELECT * FROM notes WHERE recording_id = ? ORDER BY id", recordingId).map(toNote);
 export const listApproved = () => all("SELECT * FROM notes WHERE status = 'approved' ORDER BY created_at DESC, id DESC").map(toNote);
-export const listPersonal = () => all("SELECT * FROM notes WHERE status = 'teacher_only' ORDER BY created_at DESC, id DESC").map(toNote);
+export const listPersonal = () => all("SELECT * FROM notes WHERE status = 'teacher_only' ORDER BY created_at DESC, id DESC").map((row) => ({ ...toNote(row), handledAt: row.handled_at as string | null }));
 export const getNote = (id: number) => all("SELECT * FROM notes WHERE id = ?", id).map(toNote)[0];
 
 export function addNote(recordingId: number | null, note: NewNote, createdAt = new Date().toISOString()) {

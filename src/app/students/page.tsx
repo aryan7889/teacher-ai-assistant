@@ -16,7 +16,9 @@ export default async function StudentsPage() {
   await connection();
   const students = listStudents();
   const approved = listApproved();
-  const personal = listPersonal();
+  const serious = listPersonal();
+  const personal = serious.filter((note) => !note.handledAt);
+  const handled = serious.filter((note) => note.handledAt);
   const waiting = listRecordings().filter((r) => r.status !== "approved");
   return (
     <div className="on-light min-h-svh">
@@ -40,6 +42,19 @@ export default async function StudentsPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {handled.length > 0 && (
+          <details className="mt-6">
+            <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold">Handled by you ({handled.length})</summary>
+            <ul className="mt-1 grid gap-3">
+              {handled.map((note) => (
+                <li key={note.id}>
+                  <span className="font-semibold">{students.find((s) => s.id === note.studentId)?.name ?? (note.heardName ? `“${note.heardName}”` : "No name heard")}</span>, {day(note.createdAt)}: {note.summary}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
 
         {waiting.length > 0 && (

@@ -3,7 +3,7 @@
 import { Check, CircleAlert, Pencil, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import type { NoteView, Student } from "@/lib/notes/types";
-import { tagLabel } from "./labels";
+import { tagLabel } from "@/lib/notes/labels";
 import type { Send } from "./review";
 
 const small = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 font-semibold transition duration-300 ease-settle active:scale-[0.98] disabled:opacity-60";

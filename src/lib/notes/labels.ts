@@ -1,4 +1,4 @@
-import type { IssueTag, NoteView } from "@/lib/notes/types";
+import type { IssueTag, NoteView } from "./types.ts";
 
 const tagLabels: Record<IssueTag, string> = {
   missed_test: "Missed test",

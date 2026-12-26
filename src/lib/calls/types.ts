@@ -16,3 +16,18 @@ export type CallOutcome = {
   transcript: string;
   questions: { studentId: number | null; text: string }[];
 };
+
+/** One row of the call list, as `GET /api/queue` returns it. */
+export type QueuedCall = {
+  id: number;
+  guardianName: string;
+  students: string[];
+  band: Band;
+  reason: string;
+  status: CallStatus;
+  ringing: boolean;
+  attempts: number;
+  /** Good news can wait until this time, so urgent calls go out first. */
+  earliestAt: string | null;
+  items: { kind: ItemKind; studentName: string }[];
+};

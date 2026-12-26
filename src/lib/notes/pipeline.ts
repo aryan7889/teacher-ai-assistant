@@ -1,6 +1,7 @@
 /** Takes a recording from audio to approved notes. Each step saves its result, so a retry carries on from there. */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { queueNotes } from "../calls/queue.ts";
 import { transaction } from "../db.ts";
 import { dataFolder, practiceMode } from "./config.ts";
 import * as practice from "./practice.ts";
@@ -152,13 +153,14 @@ export async function changeNote(id: number, change: NoteChange): Promise<"ok" |
   });
 }
 
-/** Approves every clear note. Unclear and teacher-only notes stay behind. Safe to call twice. */
+/** Approves every clear note and puts it on the call list. Unclear and teacher-only notes stay behind. Safe to call twice. */
 export function approveClear(recordingId: number) {
   return transaction(() => {
     const students = store.listStudents();
     const clear = store.listNotes(recordingId).filter((n) => n.status === "draft" && !reviewReasons(n, students).length);
     const approvedAt = new Date().toISOString();
     clear.forEach((note) => store.saveNote({ ...note, status: "approved", approvedAt }));
+    queueNotes(clear.map((note) => note.id));
     settle(recordingId);
     return clear.length;
   });

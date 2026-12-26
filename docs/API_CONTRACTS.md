@@ -36,8 +36,8 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`PATCH /api/notes/{id}`](#patch-apinotesid) | Teacher | Built | aryan7889 | Review |
 | [`GET /api/students`](#get-apistudents) | Teacher | Agreed | aryan7889 | Students, School message |
 | [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
-| [`GET /api/queue`](#get-apiqueue) | Teacher | Agreed | aryan7889 | Call list |
-| [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Pending D2 | aryan7889 | Call list |
+| [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
+| [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/messages`](#post-apimessages) | Teacher | Agreed | aryan7889 | School message |
 | [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Agreed | aryan7889 | School message |
 | [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Agreed | shresthachawla13 | School message |
@@ -73,7 +73,7 @@ All of these need Teacher access. `RecordingView` and its parts are defined in `
 - **Request:** none. Approves every clear note and leaves unclear and "Handle personally" notes behind.
 - **Response:** `RecordingView`. Safe to repeat.
 - **Errors:** 404.
-- **Still to add:** the approved notes must also join the call list, in the same transaction.
+- The approved notes join the call list in the same transaction.
 
 ### POST /api/recordings/{id}/retry
 - **Response:** `RecordingView`.
@@ -128,8 +128,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 
 ### POST /api/queue/start
 - **Request:** none.
-- **Response:** `{ started: number[] }`, the ids of the calls now ringing. Never more than 3 active at once.
-- **Pending D2:** the answer outside calling hours, or when 3 calls are already active.
+- **Response:** `{ started: number[], reason?: "outside_hours" | "busy" }`, the ids of the calls now ringing. Never more than 3 active at once. `reason` is set only when calling hours or the limit of 3 stopped it. An empty `started` with no `reason` means nobody is due.
 
 ### POST /api/messages
 - **Request:** `{ text: string; type: "fee" | "extra_class" | "general"; dueAt: string | null; studentIds: number[] }`
@@ -206,7 +205,7 @@ The decider writes the outcome here and updates the endpoint in the same pull re
 | No. | Question | Recommendation | Decides | Needed by |
 | --- | --- | --- | --- | --- |
 | D1 | How does Parent Phone prove which parent it is? The spec sends only `guardian_id`, so anyone could try numbers, answer another family's call and read the brief | Pair the phone once with number and PIN, then use that token for `ringing` and `answer` instead of `guardian_id` | shresthachawla13, agreed with aryan7889 | Before the Parent Phone API |
-| D2 | What does `queue/start` return outside calling hours, or with 3 calls active? | `200 { started: [], reason: "outside_hours" \| "busy" }`, as neither is a mistake by the teacher | aryan7889 | Phase 1 |
+| D2 | What does `queue/start` return outside calling hours, or with 3 calls active? | `200 { started: [], reason: "outside_hours" \| "busy" }`, as neither is a mistake by the teacher. **Settled Dec 26 as recommended** | aryan7889 | Settled |
 | D3 | What does `complete` return? | `204` with no body. The parent does not need the scoring result | shresthachawla13 | Phase 1 |
 | D4 | Does a locked PIN give its own error? | The same 401 as a wrong PIN, with a message that says to wait 15 minutes if it keeps failing. Shows a stranger nothing | shresthachawla13 | Phase 4 |
 | D5 | Path and upstream address for the signed call address | None. Read the package | shresthachawla13 | Phase 0 |

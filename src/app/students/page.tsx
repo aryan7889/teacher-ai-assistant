@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AppHeader } from "@/components/notes/app-header";
-import { day, tagLabel } from "@/components/notes/labels";
+import { day, tagLabel } from "@/lib/notes/labels";
 import { listApproved, listPersonal, listRecordings, listStudents } from "@/lib/notes/store";
 import { routes } from "@/lib/site";
 

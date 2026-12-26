@@ -1,4 +1,4 @@
-import { Mic, Users } from "lucide-react";
+import { Mic, Phone, Users } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { routes } from "@/lib/site";
@@ -15,6 +15,10 @@ export function AppHeader() {
         <Link href={routes.students} className={link}>
           <Users className="size-5" aria-hidden />
           <span className="max-sm:sr-only">Your class</span>
+        </Link>
+        <Link href={routes.calls} className={link}>
+          <Phone className="size-5" aria-hidden />
+          <span className="max-sm:sr-only">Call list</span>
         </Link>
         <Link href={routes.classroom} className={link}>
           <Mic className="size-5" aria-hidden />

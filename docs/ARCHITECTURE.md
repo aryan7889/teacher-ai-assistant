@@ -93,7 +93,15 @@ type CallOutcome = {
 };
 ```
 
-`finishCall` saves the result and questions as well, so a call is never half recorded.
+`finishCall` saves the result and questions as well, so a call is never half recorded. It returns false if the call has already ended.
+
+Details the spec leaves open, decided in `src/lib/calls/`:
+
+- An answer to a parent's question is ranked like an ordinary message: `next`, priority 0.
+- `attempts` goes up when the phone rings, not when the call ends.
+- If something is approved while a parent is on the phone, it waits as a new call. If the current call fails, the two are joined again.
+- An incoming call that delivers nothing ends as `cancelled`. Its items stay in the waiting call.
+- A parent who calls in with nothing waiting can still ask about each child's latest approved note from the last 28 days.
 
 ## 4. Data
 

@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 117 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
+Built and passing 123 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, student timeline, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
 
 ### Cut from the start
 
@@ -250,7 +250,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Real recording test | shresthachawla13 | IN PROGRESS | Sarvam key | Five students, five right notes |
 | Both agents created | shresthachawla13 | IN PROGRESS | Sarvam key | IDs work in a call |
 | Real call test, D5 answered | shresthachawla13 | IN REVIEW | Agents | The agent says the test variable |
-| App online | aryan7889 | IN PROGRESS: `Dockerfile` ready and tested | T2 | Microphone works, data survives a restart |
+| App online | aryan7889 | IN PROGRESS: online on Railway from `main`. Still to try: microphone, and data after an update | T2 | Microphone works, data survives a restart |
 | **Phase 1** | | | | |
 | Tables, migration, seed parents | aryan7889 | IN REVIEW | Team plan | Works on a new and an old `data` folder |
 | Password check for parent routes and new pages | aryan7889 | IN REVIEW | Team plan | Test: parent routes reachable, teacher pages not |
@@ -260,7 +260,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | D1 settled | shresthachawla13 | IN REVIEW | None | Contract updated |
 | **Phase 2** | | | | |
 | Approval fills the call list | aryan7889 | IN REVIEW | Call list | Approving twice adds one call |
-| Student API and page | aryan7889 | NOT STARTED | Tables | Notes and replies by date |
+| Student API and page | aryan7889 | IN REVIEW | Tables | Notes and replies by date |
 | Fixes from the real recording | shresthachawla13 | NOT STARTED | Real recording test | Checkpoint 2 passes |
 | **Phase 3** | | | | |
 | Queue API and Call list screen (Start button waits for Parent Phone) | aryan7889 | IN REVIEW | Call list | Live status, at most 3 calls |

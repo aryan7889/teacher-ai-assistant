@@ -39,7 +39,7 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`PUT`, `DELETE /api/students/{id}/parent`](#put-apistudentsidparent) | Teacher | Built | aryan7889 | Students, Review |
 | [`POST /api/students/{id}/parent/pin`](#post-apistudentsidparentpin) | Teacher | Built | aryan7889 | Students |
 | [`GET /api/students`](#get-apistudents) | Teacher | Built | aryan7889 | Students, School message |
-| [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
+| [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Built | aryan7889 | Student |
 | [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
@@ -125,13 +125,11 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
   ```ts
   {
     student: Student;
-    guardian: { name: string; language: string };   // never the phone or PIN
-    timeline: (
-      | { kind: "note"; at: string; note: Note }                               // approved only
-      | { kind: "call"; at: string; summary: string; replyType: ReplyType }    // shown as "Parent said"
-    )[];                                            // newest first
+    guardian: { name: string; language: string } | null;   // never the phone or PIN
+    timeline: ({ kind: "note"; at: string; note: Note } | CallEntry)[];   // approved notes only, newest first
   }
   ```
+- `CallEntry` is in `src/lib/students/timeline.ts`: `summary` and `replyType` (null when nobody answered), `delivered`, `topics`, `questions` and `conversation`. Topics and questions are only this student's, not a brother's or sister's.
 - **Errors:** 404.
 
 ### GET /api/queue

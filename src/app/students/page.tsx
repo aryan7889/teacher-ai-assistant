@@ -12,6 +12,9 @@ import { routes } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Your class", robots: { index: false } };
 
+/** Notes shown here for each student. The rest are on their own page. */
+const LATEST = 2;
+
 export default async function StudentsPage() {
   await connection();
   const students = listStudents();
@@ -25,7 +28,7 @@ export default async function StudentsPage() {
       <AppHeader />
       <main className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8">
         <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">Your class</h1>
-        <p className="mt-3 text-lg text-ink-soft">Everything you’ve approved about each student, newest first. The first 8 students and their parents are invented for now.</p>
+        <p className="mt-3 text-lg text-ink-soft">The latest feedback about each student. Open a student to see everything, with what their parent said. The first 8 students and their parents are invented for now.</p>
         <AddStudent />
 
         {personal.length > 0 && (
@@ -79,14 +82,14 @@ export default async function StudentsPage() {
             return (
               <li key={student.id} className="grid gap-x-8 gap-y-3 border-b border-ink/15 py-6 sm:grid-cols-[12rem_1fr]">
                 <div>
-                  <h2 className="text-xl font-semibold tracking-tight">{student.name}</h2>
+                  <h2 className="text-xl font-semibold tracking-tight"><Link href={routes.student(student.id)} className="inline-flex min-h-11 items-center underline decoration-ink/25 underline-offset-4 hover:decoration-ink">{student.name}</Link></h2>
                   <p className="text-ink-soft">{student.className ?? (student.rollNo ? `Roll number ${student.rollNo}` : "Added by you")}</p>
                 </div>
                 <div>
                 <ParentPanel student={student} parent={parentOf(student.id)} />
                 {notes.length ? (
                   <ol className="mt-4 grid gap-4">
-                    {notes.map((note) => (
+                    {notes.slice(0, LATEST).map((note) => (
                       <li key={note.id}>
                         <p className="text-sm font-medium text-ink-soft">{[day(note.createdAt), ...note.issueTags.filter((t) => t !== "other").map((t) => tagLabel(t))].join(" · ")}</p>
                         <p className="mt-0.5 text-lg leading-relaxed">{note.summary}</p>
@@ -96,6 +99,7 @@ export default async function StudentsPage() {
                 ) : (
                   <p className="mt-4 text-ink-soft">No approved notes yet</p>
                 )}
+                <Link href={routes.student(student.id)} aria-label={`See ${student.name}’s timeline`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-blazer hover:text-ink">See the timeline<ArrowRight className="size-4" aria-hidden /></Link>
                 </div>
               </li>
             );

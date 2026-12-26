@@ -62,6 +62,7 @@ export function NeedsYouList({ items }: { items: NeedsYou[] }) {
             <div className="mt-4 flex flex-wrap gap-3">
               {item.phone && <a href={`tel:+91${item.phone}`} className={primary}><Phone className="size-5" aria-hidden />Call {item.guardianName!.split(" ")[0]}</a>}
               {item.recordingId !== null && <Link href={routes.notes(item.recordingId)} className={primary}>Open the Note</Link>}
+              {item.readOn !== null && <Link href={routes.student(item.readOn)} className={secondary}>Read the Call</Link>}
               <button type="button" disabled={busy} onClick={() => mark(item, true)} aria-label={`Mark ${item.guardianName ?? item.students[0]} as handled`} className={secondary}><Check className="size-5" aria-hidden />Handled</button>
             </div>
           </li>

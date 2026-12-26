@@ -12,7 +12,7 @@ const same = (a: string, b: string) => {
 /** Parents don't have the teacher password. Every route below checks a PIN, a phone token or a call token itself. */
 const forParents = /^\/api\/(parent|calls|sarvam)\//;
 
-/** Student notes sit behind one teacher password. It is optional only in practice mode. */
+/** Student notes sit behind one teacher password. It is optional only in practice mode on your own computer. */
 export function proxy(request: NextRequest) {
   const site = request.headers.get("sec-fetch-site");
   if (request.method !== "GET" && site && site !== "same-origin") return new NextResponse("Not allowed", { status: 403 });
@@ -21,8 +21,8 @@ export function proxy(request: NextRequest) {
 
   const password = process.env.TEACHER_PASSWORD?.trim();
   if (!password) {
-    if (practiceMode()) return NextResponse.next();
-    return new NextResponse("Set TEACHER_PASSWORD in .env.local before turning practice mode off, then restart the app.", { status: 503 });
+    if (practiceMode() && process.env.ONLINE !== "true") return NextResponse.next();
+    return new NextResponse("Set TEACHER_PASSWORD, then restart the app. It is needed online, and whenever practice mode is off.", { status: 503 });
   }
   const [scheme, sent] = (request.headers.get("authorization") ?? "").split(" ");
   const typed = scheme === "Basic" ? Buffer.from(sent ?? "", "base64").toString().replace(/^[^:]*:/, "") : "";

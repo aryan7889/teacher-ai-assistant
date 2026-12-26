@@ -1,20 +1,7 @@
-import type { Metadata } from "next";
-import { AuthForm } from "@/components/auth/auth-form";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { redirect } from "next/navigation";
 import { routes } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Get Started" };
-
+/** There are no accounts yet, so this opens Home too, like Sign In. */
 export default function GetStartedPage() {
-  return (
-    <AuthShell
-      title="Let’s set up your classroom."
-      intro="Start with an account. Your class list comes next."
-      switchPrompt="Already have an account?"
-      switchLabel="Sign in"
-      switchHref={routes.signIn}
-    >
-      <AuthForm mode="sign-up" />
-    </AuthShell>
-  );
+  redirect(routes.home);
 }

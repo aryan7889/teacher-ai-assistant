@@ -11,10 +11,10 @@ Needs Node.js 22.18 or newer. `npm test` checks the rules and never spends Sarva
 
 | Path | What lives there |
 | --- | --- |
-| `src/app` | Routes: `/`, `/home`, `/classroom`, `/notes/[id]`, `/students`, `/calls`, `/messages`, `/sign-in`, `/get-started`; design tokens in `globals.css` |
+| `src/app` | Routes: `/`, `/home`, `/classroom`, `/notes/[id]`, `/students`, `/calls`, `/messages`, `/sign-in`, `/get-started` (both go to `/home`); design tokens in `globals.css` |
 | `src/components/landing` | One file per landing page section |
 | `src/lib/site.ts` | Product name, navigation links, routes |
-| `src/lib/auth.ts` | `signIn` and `createAccount`, not connected yet: put your auth provider here |
+| `src/lib/auth.ts` | `signIn` and `createAccount`, not used yet: put your auth provider here |
 | `src/components/classroom` | The recording screen: teacher film, recorder controls, Start Recording button |
 | `src/lib/recorder.ts` | Microphone recording, independent of React |
 | `src/components/notes` | The review screen |
@@ -46,7 +46,7 @@ The teacher on that screen is two clips cut from the classroom film: `teacher-we
 3. Prism scores each note for attention, safety and whether the quotes support it.
 4. The teacher reviews. A name shared by two students, another child's name, or an unsupported claim blocks approval until it is fixed. Safety and health concerns are marked "Handle personally" and can never be approved for a call.
 
-Approved notes appear in **Your class**. The class is invented and is created on first run. Their parents join the **Call list**, most urgent first. Parent calls are not built yet.
+Approved notes appear in **Your class**. The class is invented and is created on first run. Their parents join the **Call list**, most urgent first. **Start Calls** rings the parent's page at `/parent-phone`.
 
 ### Practice mode and real recordings
 
@@ -58,7 +58,16 @@ Copy-Item .env.example .env.local
 
 In `.env.local` set `MOCK_MODE=false`, `SARVAM_API_KEY` and `TEACHER_PASSWORD`, then restart the app. The browser asks for the password; the user name can be anything. Audio is deleted from this computer once it has been transcribed. To start over, stop the app and delete the `data` folder.
 
-The app keeps its data on the machine it runs on, so host it on a server with a disk rather than on serverless hosting.
+### Put it online
+
+The app needs one server with a permanent disk, not serverless hosting. The `Dockerfile` has everything else.
+
+1. Create a service from this repository. The host finds the `Dockerfile` by itself.
+2. Add a permanent disk (a volume) at `/data`. Without it, every update deletes all data.
+3. Set `TEACHER_PASSWORD`. Until then the teacher pages stay closed. For the demo, also set `IGNORE_CALL_HOURS=true`.
+4. Run only one copy, because the data is one file.
+
+The other settings are explained in `.env.example`. Never put keys in the repository.
 
 ### Invented parents
 

@@ -232,7 +232,7 @@ API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending
 | No. | Question | Decides | Needed by |
 | --- | --- | --- | --- |
 | T1 | Does aryan7889 accept this split? **Yes, Dec 26** | aryan7889 | Settled |
-| T2 | Where do we host? | aryan7889 | Phase 0 |
+| T2 | Where do we host? Recommended: Railway, with a volume at `/data` | aryan7889 | Phase 0 |
 | T3 | Sign In and Get Started open Home. The old forms in `src/components/auth` are unused, kept for real accounts | Both | Settled |
 | T4 | Voice call settings in `.env.example`, with `REAL_CALLS`. **Added.** `.npmrc` and `@sarvam/voice-agents-sdk` 0.0.42 are used as merged | aryan7889 | Settled |
 
@@ -250,7 +250,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Real recording test | shresthachawla13 | IN PROGRESS | Sarvam key | Five students, five right notes |
 | Both agents created | shresthachawla13 | IN PROGRESS | Sarvam key | IDs work in a call |
 | Real call test, D5 answered | shresthachawla13 | IN REVIEW | Agents | The agent says the test variable |
-| App online | aryan7889 | NOT STARTED | T2 | Microphone works, data survives a restart |
+| App online | aryan7889 | IN PROGRESS: `Dockerfile` ready and tested | T2 | Microphone works, data survives a restart |
 | **Phase 1** | | | | |
 | Tables, migration, seed parents | aryan7889 | IN REVIEW | Team plan | Works on a new and an old `data` folder |
 | Password check for parent routes and new pages | aryan7889 | IN REVIEW | Team plan | Test: parent routes reachable, teacher pages not |

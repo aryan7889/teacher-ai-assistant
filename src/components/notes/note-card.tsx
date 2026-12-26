@@ -2,6 +2,7 @@
 
 import { Check, CircleAlert, ArrowRightLeft, Pencil, Trash2, UserPlus } from "lucide-react";
 import { useId, useState } from "react";
+import { ParentPanel } from "@/components/parents/parent-panel";
 import type { NoteView, Student } from "@/lib/notes/types";
 import { tagLabel } from "@/lib/notes/labels";
 import type { Send } from "./review";
@@ -11,7 +12,7 @@ const outline = `${small} border border-ink/20 bg-white hover:border-ink/50`;
 const solid = `${small} bg-ink text-white hover:bg-blazer`;
 const field = "mt-1.5 w-full rounded-2xl border border-ink/25 bg-white px-4 py-3 leading-relaxed";
 
-export function NoteCard({ note, students, send, busy }: { note: NoteView; students: Student[]; send: Send; busy: boolean }) {
+export function NoteCard({ note, students, send, busy, reload }: { note: NoteView; students: Student[]; send: Send; busy: boolean; reload: () => void }) {
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const change = (body: object) => send(`/api/notes/${note.id}`, "PATCH", body);
@@ -31,9 +32,9 @@ export function NoteCard({ note, students, send, busy }: { note: NoteView; stude
       </div>
 
       {(has("student") || moving) && !locked && (
-        <PickStudent key={note.quotes.length} note={note} students={students} change={async (body) => (await change(body)) && (setMoving(false), true)} busy={busy} close={moving ? () => setMoving(false) : undefined} />
+        <PickStudent key={`pick-${note.quotes.length}`} note={note} students={students} change={async (body) => (await change(body)) && (setMoving(false), true)} busy={busy} close={moving ? () => setMoving(false) : undefined} />
       )}
-      {student && !has("student") && !student.hasParent && note.status !== "teacher_only" && <p className="mt-1 text-ink-soft">No parent is saved for {student.name}, so nobody will be called about this note.</p>}
+      {student && !has("student") && note.status !== "teacher_only" && <ParentPanel key={`parent-${student.id}`} student={student} onSaved={reload} />}
       {has("other_name") && <Warning>This names another child: {note.otherNames.join(", ")}. Edit the note to take the name out.</Warning>}
       {has("unsupported") && (
         <Warning>

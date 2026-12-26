@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AddStudent } from "@/components/notes/add-student";
+import { ParentPanel } from "@/components/parents/parent-panel";
+import { parentOf } from "@/lib/calls/parents";
 import { AppHeader } from "@/components/notes/app-header";
 import { day, tagLabel } from "@/lib/notes/labels";
 import { listApproved, listPersonal, listRecordings, listStudents } from "@/lib/notes/store";
@@ -21,7 +23,7 @@ export default async function StudentsPage() {
       <AppHeader />
       <main className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-8">
         <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">Your class</h1>
-        <p className="mt-3 text-lg text-ink-soft">Everything you’ve approved about each student, newest first. The first 8 students are invented for now.</p>
+        <p className="mt-3 text-lg text-ink-soft">Everything you’ve approved about each student, newest first. The first 8 students and their parents are invented for now.</p>
         <AddStudent />
 
         {personal.length > 0 && (
@@ -65,8 +67,10 @@ export default async function StudentsPage() {
                   <h2 className="text-xl font-semibold tracking-tight">{student.name}</h2>
                   <p className="text-ink-soft">{student.className ?? (student.rollNo ? `Roll number ${student.rollNo}` : "Added by you")}</p>
                 </div>
+                <div>
+                <ParentPanel student={student} parent={parentOf(student.id)} />
                 {notes.length ? (
-                  <ol className="grid gap-4">
+                  <ol className="mt-4 grid gap-4">
                     {notes.map((note) => (
                       <li key={note.id}>
                         <p className="text-sm font-medium text-ink-soft">{[day(note.createdAt), ...note.issueTags.filter((t) => t !== "other").map((t) => tagLabel(t))].join(" · ")}</p>
@@ -75,8 +79,9 @@ export default async function StudentsPage() {
                     ))}
                   </ol>
                 ) : (
-                  <p className="text-ink-soft">No approved notes yet</p>
+                  <p className="mt-4 text-ink-soft">No approved notes yet</p>
                 )}
+                </div>
               </li>
             );
           })}

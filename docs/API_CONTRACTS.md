@@ -35,6 +35,8 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/recordings/{id}/retry`](#post-apirecordingsidretry) | Teacher | Built, not in the spec | aryan7889 | Review |
 | [`PATCH /api/notes/{id}`](#patch-apinotesid) | Teacher | Built | aryan7889 | Review |
 | [`POST /api/students`](#post-apistudents) | Teacher | Built | aryan7889 | Students |
+| [`PUT`, `DELETE /api/students/{id}/parent`](#put-apistudentsidparent) | Teacher | Built | aryan7889 | Students, Review |
+| [`POST /api/students/{id}/parent/pin`](#post-apistudentsidparentpin) | Teacher | Built | aryan7889 | Students |
 | [`GET /api/students`](#get-apistudents) | Teacher | Built | aryan7889 | Students, School message |
 | [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
 | [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
@@ -100,6 +102,18 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 - **Request:** `{ name: string; className: string }`. `className` is empty for the teacher's own class.
 - **Response:** `201 { id: number }`
 - **Errors:** 400 without a name, 409 if the student already exists.
+
+### PUT /api/students/{id}/parent
+- Saves the student's parent, or corrects the one they have. A correction also shows for brothers and sisters.
+- **Request:** `{ name: string; phone: string; language: "en-IN" | "hi-IN"; sameParent?: boolean }`
+- **Response:** `{ name: string; pin: string | null }`. `pin` is set only for a new parent and can never be read again. Feedback approved in the last 7 days joins the call list.
+- **Errors:** 400 for a name, number or language that isn't valid. 404. 409 `{ error, taken: { name, students } }` when the number is already saved; send it again with `sameParent: true` to link that parent.
+
+### DELETE /api/students/{id}/parent
+- Unlinks the parent from this student and takes the student out of their waiting call. **Errors:** 404, or 409 while the parent is on the phone.
+
+### POST /api/students/{id}/parent/pin
+- **Response:** `{ name: string; pin: string }`, a new PIN. The old one stops working and any lock ends. **Errors:** 404.
 
 ### GET /api/students
 - **Response:** `Student[]`, as in `src/lib/notes/types.ts`: `{ id, name, rollNo, aliases, className, hasParent }`. `rollNo` is 0 when unknown, and `className` is null for the teacher's own class.

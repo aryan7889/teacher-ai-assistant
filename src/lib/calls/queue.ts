@@ -42,8 +42,9 @@ export function queueAnswer(questionId: number, now = new Date()) {
   transaction(() => {
     const question = one("SELECT * FROM questions WHERE id = ?", questionId);
     if (question?.status !== "answered") throw new Error("Only answered questions can be queued");
+    // The answer goes to whoever asked, even if that child's parent has changed since.
     // A question about no child in particular still needs one of theirs to hang on.
-    const student = question.student_id ?? one("SELECT id FROM students WHERE guardian_id = ? ORDER BY roll_no", question.guardian_id)?.id;
+    const student = one("SELECT id FROM students WHERE guardian_id = ? ORDER BY id = ? DESC, roll_no", question.guardian_id, question.student_id)?.id;
     if (student) add(Number(student), "answer", questionId, now);
   });
 }
@@ -53,14 +54,29 @@ function add(studentId: number, kind: ItemKind, sourceId: number, now: Date) {
   if (!guardianId) return; // Nobody to call.
   const known = one(
     `SELECT i.id FROM call_items i JOIN call_jobs j ON j.id = i.call_job_id
-     WHERE i.student_id = ? AND i.kind = ? AND i.source_id = ? AND (j.direction = 'outgoing' OR i.delivered = 1)`,
-    studentId, kind, sourceId,
+     WHERE j.guardian_id = ? AND i.student_id = ? AND i.kind = ? AND i.source_id = ? AND (j.direction = 'outgoing' OR i.delivered = 1)`,
+    guardianId, studentId, kind, sourceId,
   );
   if (known) return;
   const id = Number(waitingCall(Number(guardianId))?.id
     ?? run("INSERT INTO call_jobs (guardian_id, direction, band, priority, created_at) VALUES (?, 'outgoing', 'later', 0, ?)", guardianId, now.toISOString()).lastInsertRowid);
   run("INSERT INTO call_items (call_job_id, student_id, kind, source_id) VALUES (?, ?, ?, ?)", id, studentId, kind, sourceId);
   saveRank(job(id)!, now);
+}
+
+/** Before a parent is unlinked. False, with nothing changed, while they are on the phone. */
+export function removeStudentFromCalls(studentId: number, now = new Date()) {
+  return transaction(() => {
+    releaseStale(now);
+    const guardianId = Number(one("SELECT guardian_id FROM students WHERE id = ?", studentId)?.guardian_id);
+    if (one("SELECT id FROM call_jobs WHERE guardian_id = ? AND status = 'in_call'", guardianId)) return false;
+    const waiting = waitingCall(guardianId);
+    if (waiting) {
+      run("DELETE FROM call_items WHERE call_job_id = ? AND student_id = ?", waiting.id, studentId);
+      rankOrCancel(waiting, now);
+    }
+    return true;
+  });
 }
 
 // ---------- Reading the list ----------
@@ -196,6 +212,10 @@ function removeHeard(incoming: Row, now: Date) {
   run(`DELETE FROM call_items WHERE call_job_id = ? AND EXISTS (
          SELECT 1 FROM call_items heard WHERE heard.call_job_id = ? AND heard.student_id = call_items.student_id AND heard.kind = call_items.kind AND heard.source_id = call_items.source_id)`,
     waiting.id, incoming.id);
+  rankOrCancel(waiting, now);
+}
+
+function rankOrCancel(waiting: Row, now: Date) {
   if (one("SELECT id FROM call_items WHERE call_job_id = ?", waiting.id)) saveRank(waiting, now);
   else setStatus(Number(waiting.id), "cancelled");
 }

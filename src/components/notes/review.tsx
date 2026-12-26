@@ -56,6 +56,11 @@ export function Review({ initial }: { initial: RecordingView }) {
     }
   }, []);
 
+  const reload = async () => {
+    const next = await fetch(`/api/recordings/${id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+    if (next) setRecording(next);
+  };
+
   const personal = notes.filter((n) => n.status === "teacher_only");
   const unclear = notes.filter((n) => n.status === "draft" && n.reasons.length);
   const clear = notes.filter((n) => n.status === "draft" && !n.reasons.length);
@@ -69,7 +74,7 @@ export function Review({ initial }: { initial: RecordingView }) {
         <p className="mt-1 text-ink-soft">{hint}</p>
         <ul className="mt-4 grid gap-4">
           {list.map((note) => (
-            <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} />
+            <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} reload={reload} />
           ))}
         </ul>
       </section>
@@ -131,7 +136,7 @@ export function Review({ initial }: { initial: RecordingView }) {
               <h2 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight"><ShieldAlert className="size-6 shrink-0" aria-hidden />Handle personally</h2>
               <p className="mt-1">This may be about a child’s safety or health. It will never go into a call to a parent.</p>
               <ul className="mt-4 grid gap-4">
-                {personal.map((note) => <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} />)}
+                {personal.map((note) => <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} reload={reload} />)}
               </ul>
             </section>
           )}

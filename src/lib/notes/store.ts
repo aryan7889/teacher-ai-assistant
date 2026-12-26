@@ -1,56 +1,8 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { dataFolder } from "./config.ts";
+/** Reads and writes students, recordings and notes. The tables themselves are in `src/lib/db.ts`. */
+import type { SQLInputValue } from "node:sqlite";
+import { all, run, type Row } from "../db.ts";
 import type { NewNote, Note, Recording, Student } from "./types.ts";
 
-type Row = Record<string, SQLInputValue>;
-
-const schema = `
-  CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, roll_no INTEGER NOT NULL, aliases TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS recordings (
-    id INTEGER PRIMARY KEY, status TEXT NOT NULL, practice INTEGER NOT NULL, file_path TEXT, entries TEXT,
-    teacher TEXT, unused TEXT NOT NULL DEFAULT '[]', error TEXT, created_at TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS notes (
-    id INTEGER PRIMARY KEY, recording_id INTEGER REFERENCES recordings(id), student_id INTEGER REFERENCES students(id),
-    heard_name TEXT NOT NULL, summary TEXT NOT NULL, strengths TEXT NOT NULL, improvements TEXT NOT NULL, issue_tags TEXT NOT NULL,
-    quotes TEXT NOT NULL, attention REAL NOT NULL, safety REAL NOT NULL, supported REAL NOT NULL, student_sure INTEGER NOT NULL,
-    text_sure INTEGER NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, approved_at TEXT);
-`;
-
-function open() {
-  mkdirSync(dataFolder(), { recursive: true });
-  const db = new DatabaseSync(path.join(dataFolder(), "after-bell.db"));
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;");
-  db.exec(schema);
-  return db;
-}
-
-// Next reloads modules while developing; the connection should survive that.
-const shared = globalThis as { afterBellDb?: DatabaseSync };
-function database() {
-  if (!shared.afterBellDb) {
-    shared.afterBellDb = open();
-    transaction(seed);
-  }
-  return shared.afterBellDb;
-}
-
-export function transaction<T>(work: () => T): T {
-  const db = database();
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const result = work();
-    db.exec("COMMIT");
-    return result;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-
-const all = (sql: string, ...values: SQLInputValue[]) => database().prepare(sql).all(...values) as Row[];
-const run = (sql: string, ...values: SQLInputValue[]) => database().prepare(sql).run(...values);
 const list = (value: SQLInputValue) => JSON.parse(String(value)) as string[];
 
 const toStudent = (r: Row): Student => ({ id: Number(r.id), name: String(r.name), rollNo: Number(r.roll_no), aliases: list(r.aliases) });
@@ -128,17 +80,3 @@ export function saveNote(note: Note) {
 }
 
 export const clearNotes = (recordingId: number) => run("DELETE FROM notes WHERE recording_id = ?", recordingId);
-
-/** An invented class, with two older notes so repeats have something to find. */
-function seed() {
-  if (all("SELECT id FROM students LIMIT 1").length) return;
-  const names: [string, ...string[]][] = [
-    ["Aman Gupta", "अमन"], ["Dev Nair", "देव"], ["Ishaan Rao", "ईशान"], ["Kabir Khan", "कबीर"],
-    ["Neha Joshi", "नेहा"], ["Riya Sharma", "रिया"], ["Riya Verma", "रिया"], ["Sara Nair", "सारा"],
-  ];
-  names.forEach(([name, ...aliases], i) => run("INSERT INTO students (id, name, roll_no, aliases) VALUES (?, ?, ?, ?)", i + 1, name, i + 1, JSON.stringify(aliases)));
-  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-  const older = { strengths: [], safety: 0, supported: 1, studentSure: true, textSure: true, status: "approved" } as const;
-  addNote(null, { ...older, strengths: [], studentId: 4, heardName: "Kabir", summary: "Missed the unit test. Needs to prepare chapter 3.", improvements: ["Prepare chapter 3"], issueTags: ["missed_test"], quotes: ["Kabir, you missed the unit test, please prepare chapter 3."], attention: 3 }, daysAgo(10));
-  addNote(null, { ...older, strengths: [], studentId: 1, heardName: "Aman", summary: "Needs more practice in neat handwriting.", improvements: ["Practise neat handwriting"], issueTags: ["handwriting"], quotes: ["Aman, please work on neat handwriting."], attention: 1.6 }, daysAgo(7));
-}

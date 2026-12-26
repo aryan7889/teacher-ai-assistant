@@ -1,6 +1,7 @@
 /** Takes a recording from audio to approved notes. Each step saves its result, so a retry carries on from there. */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { transaction } from "../db.ts";
 import { dataFolder, practiceMode } from "./config.ts";
 import * as practice from "./practice.ts";
 import { draftStatus, findRepeats, matchName, otherNames, parseSplit, rankSpeakers, resolveEntries, reviewReasons, teacherLines, toNote } from "./rules.ts";
@@ -72,7 +73,7 @@ export async function process(id: number) {
     const { entries, unused } = resolveEntries(parsed, lines, students);
     const notes: NewNote[] = [];
     for (const entry of entries) notes.push(toNote(entry, lines, await service.score(entry, entry.lineNumbers.map((n) => lines[n - 1]))));
-    store.transaction(() => {
+    transaction(() => {
       store.clearNotes(id);
       notes.forEach((note) => store.addNote(id, note, recording.createdAt));
       store.updateRecording(id, { status: "ready", unused, error: null });
@@ -138,7 +139,7 @@ export async function changeNote(id: number, change: NoteChange): Promise<"ok" |
     // Editing can raise the safety flag but never clear it.
     Object.assign(next, wording, fresh, { textSure: true, safety: Math.max(before.safety, fresh.safety) });
   }
-  return store.transaction(() => {
+  return transaction(() => {
     // Scoring takes a moment, and the note may have been approved meanwhile.
     const now = store.getNote(id);
     if (now.status === "approved") return "locked";
@@ -153,7 +154,7 @@ export async function changeNote(id: number, change: NoteChange): Promise<"ok" |
 
 /** Approves every clear note. Unclear and teacher-only notes stay behind. Safe to call twice. */
 export function approveClear(recordingId: number) {
-  return store.transaction(() => {
+  return transaction(() => {
     const students = store.listStudents();
     const clear = store.listNotes(recordingId).filter((n) => n.status === "draft" && !reviewReasons(n, students).length);
     const approvedAt = new Date().toISOString();

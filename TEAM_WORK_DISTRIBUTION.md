@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 62 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, call list, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, school messages, report. Sign In and Get Started are pages only.
+Built and passing 69 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, report. Sign In and Get Started are pages only.
 
 ### Cut from the start
 
@@ -46,7 +46,7 @@ Class list photo import and voice preview, the first two on the spec's own drop 
 | **Ownership** | Database, memory, priority, call list, brief, school messages, teacher password, teacher screens, hosting |
 | **Files** | Section 3 |
 | **Deliverables** | 1. `db.ts`: all tables in spec 7, a migration for existing databases, seed parents (Sara and Dev share one)<br>2. `priority.ts`: bands, repeats, order (spec 8.4)<br>3. `queue.ts`: one waiting call per parent, attempts, calling hours, releasing stuck calls (spec 8.5)<br>4. `brief.ts`: under 150 words, from a template (spec 8.6)<br>5. Password check that lets parent routes through and covers every new teacher page<br>6. Student, queue and message APIs<br>7. Call list, Student, School message and Home screens<br>8. App online over HTTPS with a permanent disk<br>9. README with an architecture diagram<br>10. Every checkpoint, run on time |
-| **Needs** | Call outcomes and `dictate` from shresthachawla13 |
+| **Needs** | Call outcomes from shresthachawla13 |
 | **Connects through** | The [shared functions](docs/ARCHITECTURE.md#functions-that-cross-an-owner-boundary) |
 | **Tests** | `src/lib/calls/*.test.ts`, `src/lib/messages/*.test.ts`, and their rows in section 6 |
 
@@ -71,18 +71,19 @@ Only the owner edits a file. **The most specific path wins.**
 | `src/lib/notes/` | aryan7889 | Yes |
 | `src/lib/notes/sarvam.ts`, `sarvam.test.ts`, `practice.ts` | shresthachawla13 | Yes |
 | `src/lib/calls/` | aryan7889 | Yes |
-| `src/lib/messages/` | aryan7889 | No |
+| `src/lib/messages/` | aryan7889 | Yes |
 | `src/lib/voice/`, `src/lib/report/` | shresthachawla13 | No |
 | `scripts/` | shresthachawla13 | Yes |
 | `src/app/api/recordings/`, `src/app/api/notes/` | aryan7889 | Yes |
 | `src/app/api/queue/` | aryan7889 | Yes |
-| `src/app/api/students/`, `src/app/api/messages/` | aryan7889 | No |
-| `src/app/api/messages/dictate/`, `src/app/api/messages/translate/` | shresthachawla13 | No |
+| `src/app/api/students/`, `src/app/api/messages/`, with `dictate/` | aryan7889 | Yes |
+| `src/app/api/messages/translate/` | shresthachawla13 | No |
 | `src/app/api/calls/`, `src/app/api/parent/`, `src/app/api/sarvam/` | shresthachawla13 | No |
 | `src/app/api/report/`, `src/app/api/questions/` | shresthachawla13 | No |
 | `src/app/classroom/`, `src/app/notes/`, `src/app/students/` | aryan7889 | Yes |
 | `src/app/calls/` | aryan7889 | Yes |
-| `src/app/home/`, `src/app/messages/` | aryan7889 | No |
+| `src/app/messages/` | aryan7889 | Yes |
+| `src/app/home/` | aryan7889 | No |
 | `src/app/parent-phone/`, `src/app/report/` | shresthachawla13 | No |
 | `src/components/` | aryan7889 | Yes |
 | `src/components/parent-phone/`, `src/components/report/` | shresthachawla13 | No |
@@ -145,7 +146,7 @@ The order is the spec's. Each phase ends with its [checkpoint](docs/INTEGRATION_
 
 | Owner | Task | Supports | Depends on | Delivers |
 | --- | --- | --- | --- | --- |
-| shresthachawla13 | `dictate`, first thing | None | Nothing | Speech to message text |
+| aryan7889 | `dictate`, first thing | None | Nothing | Speech to message text |
 | aryan7889 | School messages, API and screen | None | Phase 1, `dictate` | Merged calls |
 | aryan7889 | Home | None | Report API | Record, message, "3 need you today" |
 | shresthachawla13 | PIN login and incoming calls | aryan7889 provides `openIncomingCall` | Phase 3 | Parent calls first |
@@ -204,7 +205,7 @@ From spec 12. "Passes" means an automated test passes in practice mode.
 | Riya Sharma | Later, 18 out of 20 kept exactly | aryan7889 | Passes |
 | Sara and Dev | One call for both | aryan7889 | Passes |
 | Approve twice | No duplicate calls | aryan7889 | Passes |
-| Fee message and feedback for Kabir | One call, two items | aryan7889 | Passes for the rules. Message screen open |
+| Fee message and feedback for Kabir | One call, two items | aryan7889 | Passes |
 | Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Passes. Added by us |
 | Kabir's parent calls first | Delivered items leave the list | shresthachawla13 | Open |
 | "I already paid" | Teacher is told | shresthachawla13 | Open |
@@ -269,8 +270,8 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Real engine and proxy | shresthachawla13 | NOT STARTED | Real call test | No token, no call |
 | Report API and screen | shresthachawla13 | NOT STARTED | `finishCall` | Kabir's reply is shown |
 | **Phase 4** | | | | |
-| `dictate` | shresthachawla13 | NOT STARTED | None | Spoken message becomes text |
-| School messages, API and screen | aryan7889 | NOT STARTED | Call list, `dictate` | Kabir: one call, two items |
+| `dictate` | aryan7889 | IN REVIEW | None | Spoken message becomes text |
+| School messages, API and screen | aryan7889 | IN REVIEW | Call list, `dictate` | Kabir: one call, two items |
 | Home | aryan7889 | NOT STARTED | Report API | Correct "need you" number |
 | PIN login and incoming calls | shresthachawla13 | NOT STARTED | Phase 3 | Lock works, items leave the list |
 | Questions and teacher answers | shresthachawla13 | NOT STARTED | Phase 3 | Answer joins the next call |

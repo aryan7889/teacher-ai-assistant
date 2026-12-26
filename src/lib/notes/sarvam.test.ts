@@ -36,6 +36,7 @@ beforeEach(() => {
     calls.push({ url, headers: new Headers(init.headers), body: typeof init.body === "string" ? JSON.parse(init.body) : init.body });
     if (down) return Response.json({}, { status: 403 });
     if (url === blob) return init.method === "PUT" ? new Response(null, { status: 201 }) : Response.json({ transcript: "x", diarized_transcript: { entries: [{ transcript: speech, start_time_seconds: 0, end_time_seconds: 5, speaker_id: "0" }] } });
+    if (url.endsWith("/v2/dictate")) return Response.json({ text: " The fee is pending. " });
     if (url.endsWith("/job/v1")) return Response.json({ job_id: "job" });
     if (url.endsWith("/upload-files")) return Response.json({ upload_urls: { [calls.at(-1)!.body.files[0]]: { file_url: blob } } });
     if (url.endsWith("/start")) return Response.json({ job_state: "Pending" });
@@ -199,6 +200,14 @@ test("moving part of a safety note never lets it through", async () => {
   run("UPDATE notes SET safety = 0.9, status = 'teacher_only' WHERE id = ?", note.id);
   await pipeline.changeNote(note.id, { studentId: 1, lines: [1] });
   assert.deepEqual(pipeline.view(id)!.notes.map((n) => n.status), ["teacher_only", "teacher_only"]);
+});
+
+test("dictation sends the clip and the class names, and gives back the text", async () => {
+  const { dictate } = await import("./sarvam.ts");
+  assert.equal(await dictate(new Uint8Array([1, 2]), "audio/webm", ["Kabir Khan"]), "The fee is pending.");
+  const [{ body, headers }] = calls;
+  assert.equal(headers.get("content-type"), null, "fetch adds the form's own type");
+  assert.deepEqual([body.get("vocabulary"), body.get("file").type, body.get("file").size], ['[{"word":"Kabir Khan"}]', "audio/webm", 2]);
 });
 
 test("without a key nothing is sent", async () => {

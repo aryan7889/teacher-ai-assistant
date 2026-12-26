@@ -41,9 +41,9 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`GET /api/students/{id}`](#get-apistudentsid) | Teacher | Agreed | aryan7889 | Student |
 | [`GET /api/queue`](#get-apiqueue) | Teacher | Built | aryan7889 | Call list |
 | [`POST /api/queue/start`](#post-apiqueuestart) | Teacher | Built | aryan7889 | Call list |
-| [`POST /api/messages`](#post-apimessages) | Teacher | Agreed | aryan7889 | School message |
-| [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Agreed | aryan7889 | School message |
-| [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Agreed | shresthachawla13 | School message |
+| [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
+| [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Built | aryan7889 | School message |
+| [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Built | aryan7889 | School message |
 | [`GET /api/calls/ringing`](#get-apicallsringing) | Pending D1 | Pending D1 | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Pending D1 | Pending D1 | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Pending D3 | shresthachawla13 | Parent Phone |
@@ -153,7 +153,11 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ### POST /api/messages
 - **Request:** `{ text: string; type: "fee" | "extra_class" | "general"; dueAt: string | null; studentIds: number[] }`
 - **Response:** `201 { id, text, type, dueAt, studentIds, status: "draft" }`. Nothing is queued yet.
-- **Errors:** 400 for empty text, no students, an unknown student or an unknown type.
+- **Errors:** 400 for empty text, more than 300 characters, no students, an unknown student or type, a date that has passed, or a text that names a child to another family.
+- `dueAt` at midnight in India means that only a date was given. The brief then leaves out the time.
+
+### DELETE /api/messages/{id}
+- Deletes a draft. **Errors:** 409 once it is approved.
 
 ### POST /api/messages/{id}/approve
 - **Response:** the message with `status: "approved"`. Joins waiting calls. Safe to repeat.
@@ -162,7 +166,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ### POST /api/messages/dictate
 - **Request:** raw audio as the body, with the same types as `POST /api/recordings`. At most 30 seconds, which is Dictate's limit.
 - **Response:** `{ text: string }`. The teacher can edit it. Nothing is saved.
-- **Errors:** 400 empty, 413 too long, 415, 502 Sarvam failed.
+- **Errors:** 400 empty, 413 too long, 415, 422 no speech heard, 502 Sarvam failed.
 
 ### GET /api/report
 - **Response:**

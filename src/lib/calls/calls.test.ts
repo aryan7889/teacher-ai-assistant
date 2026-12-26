@@ -253,7 +253,7 @@ test("a long brief stays under 150 words and keeps every item", () => {
   queue.queueMessage(message([SARA, DEV]), now);
   const brief = getBrief(calls()[0].id, now);
   assert.ok(countWords(brief) < 150);
-  for (const text of ["Fractions first.", "Excellent week.", "School message for Sara Nair", "School message for Dev Nair"]) assert.ok(brief.includes(text), text);
+  for (const text of ["Fractions first.", "Excellent week.", "School message for Dev Nair and Sara Nair:"]) assert.ok(brief.includes(text), text);
   assert.doesNotMatch(brief, /going well/);
 });
 

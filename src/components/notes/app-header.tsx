@@ -1,4 +1,4 @@
-import { Mic, Phone, Users } from "lucide-react";
+import { Megaphone, Mic, Phone, Users } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { routes } from "@/lib/site";
@@ -14,15 +14,19 @@ export function AppHeader() {
       <nav aria-label="Class" className="flex">
         <Link href={routes.students} className={link}>
           <Users className="size-5" aria-hidden />
-          <span className="max-sm:sr-only">Your class</span>
+          <span className="max-md:sr-only">Your class</span>
+        </Link>
+        <Link href={routes.messages} className={link}>
+          <Megaphone className="size-5" aria-hidden />
+          <span className="max-md:sr-only">Messages</span>
         </Link>
         <Link href={routes.calls} className={link}>
           <Phone className="size-5" aria-hidden />
-          <span className="max-sm:sr-only">Call list</span>
+          <span className="max-md:sr-only">Call list</span>
         </Link>
         <Link href={routes.classroom} className={link}>
           <Mic className="size-5" aria-hidden />
-          <span className="max-sm:sr-only">New recording</span>
+          <span className="max-md:sr-only">New recording</span>
         </Link>
       </nav>
     </header>

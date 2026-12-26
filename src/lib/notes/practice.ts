@@ -42,3 +42,8 @@ export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "im
   const worrying = /\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i.test([note.summary, ...note.strengths, ...note.improvements].join(" "));
   return { ...known, safety: worrying ? 0.95 : known.safety };
 }
+
+export async function dictate(_audio?: Uint8Array, _type?: string, _names?: string[]) {
+  await pause();
+  return "The board exam fee is pending. Please pay it by Monday.";
+}

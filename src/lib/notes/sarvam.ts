@@ -19,8 +19,8 @@ async function call<T>(route: string, body?: unknown, method = "POST"): Promise<
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(BASE + route, {
       method,
-      headers: { "api-subscription-key": key, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { "api-subscription-key": key, ...(!(body instanceof FormData) && { "Content-Type": "application/json" }) },
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(180_000),
     });
     if (response.ok) return response.json() as Promise<T>;
@@ -297,4 +297,13 @@ export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "im
   // Without a safety answer nothing may continue, so a missing number is an error and not a zero.
   if (!Object.values(scores).every(Number.isFinite)) throw new SarvamError("Sarvam couldn’t check the notes. Try again.");
   return scores;
+}
+
+/** Up to 30 seconds of speech as clean text: no "um", and only the corrected version of a slip. */
+export async function dictate(audio: Uint8Array<ArrayBuffer>, type: string, names: string[]) {
+  const form = new FormData();
+  form.append("file", new Blob([audio], { type }), "message");
+  form.append("vocabulary", JSON.stringify(names.slice(0, 200).map((word) => ({ word }))));
+  const { text } = await call<{ text: string }>("/v2/dictate", form);
+  return text.trim();
 }

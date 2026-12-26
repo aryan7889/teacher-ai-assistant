@@ -9,10 +9,15 @@ const same = (a: string, b: string) => {
   return timingSafeEqual(hash(a), hash(b));
 };
 
+/** Parents don't have the teacher password. Every route below checks a PIN, a phone token or a call token itself. */
+const forParents = /^\/api\/(parent|calls|sarvam)\//;
+
 /** Student notes sit behind one teacher password. It is optional only in practice mode. */
 export function proxy(request: NextRequest) {
   const site = request.headers.get("sec-fetch-site");
   if (request.method !== "GET" && site && site !== "same-origin") return new NextResponse("Not allowed", { status: 403 });
+
+  if (forParents.test(request.nextUrl.pathname)) return NextResponse.next();
 
   const password = process.env.TEACHER_PASSWORD?.trim();
   if (!password) {

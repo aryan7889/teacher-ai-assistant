@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 117 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started are pages only.
+Built and passing 117 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In opens Home. Get Started is a page only.
 
 ### Cut from the start
 
@@ -233,7 +233,7 @@ API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending
 | --- | --- | --- | --- |
 | T1 | Does aryan7889 accept this split? **Yes, Dec 26** | aryan7889 | Settled |
 | T2 | Where do we host? | aryan7889 | Phase 0 |
-| T3 | Hide or remove Sign In and Get Started, which do nothing yet? | Both | Phase 5 |
+| T3 | Sign In now opens Home. Hide, remove or connect Get Started, which does nothing yet? | Both | Phase 5 |
 | T4 | Voice call settings in `.env.example`, with `REAL_CALLS`. **Added.** `.npmrc` and `@sarvam/voice-agents-sdk` 0.0.42 are used as merged | aryan7889 | Settled |
 
 **Suggestion, not in the spec:** adding students by hand. Without the photo import, the app has only its invented class, which is enough for the demo.

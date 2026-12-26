@@ -1,4 +1,5 @@
 /** Stands in for Sarvam in practice mode: an invented class, no network, no credits. */
+import type { CallReading, SpokenLine } from "../voice/server/results.ts";
 import type { Scores, SplitEntry, SpokenEntry } from "./types.ts";
 
 type Sample = { line: string; student_id: number | null; heard_name: string; summary: string; strengths?: string[]; improvements?: string[]; issue_tags?: string[]; scores: Scores };
@@ -41,4 +42,23 @@ export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "im
   const known = samples.find((s) => quotes.includes(s.line))?.scores ?? { attention: 2, safety: 0, supported: 0.9 };
   const worrying = /\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i.test([note.summary, ...note.strengths, ...note.improvements].join(" "));
   return { ...known, safety: worrying ? 0.95 : known.safety };
+}
+
+/** Judges a practice call by a few key words. */
+export async function readCall(lines: SpokenLine[], guardianName: string): Promise<CallReading> {
+  await pause();
+  const parent = lines.filter((line) => line.role !== "bot").map((line) => line.content);
+  const said = (words: RegExp) => parent.some((text) => words.test(text));
+  const rightPerson = said(/^(yes|speaking)\b/i) && !said(/wrong number|not (here|home|the parent|(his|her) (mother|father|parent))/i);
+  const questions = rightPerson ? parent.filter((text) => text.endsWith("?")) : [];
+  const reply = said(/angry|unfair|upset/i) ? "upset" : said(/already (paid|done|did)/i) ? "already_done" : questions.length ? "asked_question" : rightPerson && said(/\bwe will\b/i) ? "agreed" : "unclear";
+  return {
+    rightPerson: rightPerson ? 0.95 : 0.05,
+    delivered: rightPerson && lines.filter((line) => line.role === "bot").length > 1 ? 0.95 : 0.05,
+    needsTeacher: 0.1,
+    safety: said(/\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i) ? 0.95 : 0.01,
+    reply,
+    summary: rightPerson ? `${guardianName} said: ${parent.at(-1)}` : "Somebody else answered the phone.",
+    questions,
+  };
 }

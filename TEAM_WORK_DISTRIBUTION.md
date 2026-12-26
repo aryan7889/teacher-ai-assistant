@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 17 tests in practice mode: landing page, recording, transcribe, choose speaker, split, score, review and approve, class page, teacher password. **Real Sarvam has not been tried.** Not built: parents, call list, calls, PIN, school messages, report. Sign In and Get Started are pages only.
+Built and passing 62 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, call list, class page, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Not built: calls, PIN login, school messages, report. Sign In and Get Started are pages only.
 
 ### Cut from the start
 

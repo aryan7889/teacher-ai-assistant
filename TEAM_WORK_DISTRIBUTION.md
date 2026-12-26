@@ -1,374 +1,281 @@
 # After Bell: team work distribution
 
-Who builds what, in which files, and how the parts fit together. Read sections 1 to 4 before writing code, then keep section 13 up to date.
+Who builds what, in which files, and by when. Read this first, then keep the [progress tracker](#9-progress-tracker) up to date.
+
+| Document | Answers |
+| --- | --- |
+| This file | Who owns it? When is it due? Is it done? |
+| [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md) | What does each endpoint accept and return? |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How do the parts fit, and which functions do we share? |
+| [docs/INTEGRATION_PLAN.md](docs/INTEGRATION_PLAN.md) | In what order do we merge, and what if something goes wrong? |
 
 - **Main repo:** `shresthachawla13/teacher-ai-assistant`. Everything is merged into its `main`.
 - **Deadline:** Dec 30, 2026. The closing hour is not published, so submit early.
-- **Status:** draft until every row in section 12 marked "Before coding" is settled.
-- **Source:** the After Bell build spec. "Spec 8.4" below means section 8.4 of that document.
+- **Source:** the After Bell build spec. "Spec 8.4" means section 8.4 of it.
+- **Status:** approved by shresthachawla13 on Dec 26. **Waiting for aryan7889.**
 
 ## 1. Team
 
-| Member | Role | Workstreams | Status |
-| --- | --- | --- | --- |
-| **aryan7889** | Data and integration lead | A architecture, B backend and database | Confirmed |
-| **shresthachawla13** | Sarvam and voice lead | C AI and Sarvam, E voice calls | Proposed |
-| **Member 3 (name needed)** | Screens and launch lead | D frontend, deployment, demo | Proposed |
+Each workstream has exactly one accountable owner. The other member may help, but the owner decides.
 
-Each workstream has one accountable owner. Others can help, but the owner decides and reviews.
+| Workstream | Accountable | Supports |
+| --- | --- | --- |
+| **A** Architecture and integration | aryan7889 | shresthachawla13 |
+| **B** Backend and database | aryan7889 | shresthachawla13 |
+| **C** AI and Sarvam | shresthachawla13 | aryan7889 |
+| **D1** Teacher screens and shared design | aryan7889 | shresthachawla13 |
+| **D2** Parent Phone and Report screens | shresthachawla13 | aryan7889 |
+| **E** Voice calls | shresthachawla13 | aryan7889 |
 
-## 2. What exists today
+aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
-Checked on Dec 26, 2026 at commit `2078508` of the main repo. It builds, and all 17 tests pass.
+### Where we start (Dec 26, `main` at `2078508`)
 
-| Part | State |
-| --- | --- |
-| Landing page and film teacher | Done. Frozen: change only to fix a bug |
-| Recording screen | Done. Not tried with a real microphone |
-| Transcribe, choose speaker, split, score | Works in practice mode. Real Sarvam not tried |
-| Review and approve notes | Done |
-| Student history with repeats | Done, on one page for the whole class |
-| Teacher password | Done, with `TEACHER_PASSWORD` |
-| Parents, call list, calls, report, school messages, PIN | Not built. The merged "Add call list" pull request holds only `AGENTS.md` |
-| Sign In and Get Started | Pages only. Accounts are not in the spec |
+Built and passing 17 tests in practice mode: landing page, recording, transcribe, choose speaker, split, score, review and approve, class page, teacher password. **Real Sarvam has not been tried.** Not built: parents, call list, calls, PIN, school messages, report. Sign In and Get Started are pages only.
 
-### Stack decision
+### Cut from the start
 
-The spec names React + Vite and Python (FastAPI). **The team is keeping Next.js**, because recording, notes and approval already work there. The rules of the spec do not change, only the tools:
+Class list photo import and voice preview, the first two on the spec's own drop list, because three roles became two. Next to go: translation preview, then teacher answers sent as callbacks. **Never drop** teacher approval, the PIN or the safety rule.
 
-| Spec | This repo |
-| --- | --- |
-| `frontend/src/pages/` | `src/app/<page>/page.tsx` |
-| `frontend/src/components/` | `src/components/` |
-| `frontend/src/calls/` | `src/lib/voice/` |
-| `backend/app/routes/` | `src/app/api/**/route.ts` |
-| `backend/app/services/` | `src/lib/` |
-| `backend/app/models.py`, `db.py` | `src/lib/db.ts` (to be created from `src/lib/notes/store.ts`) |
-| `backend/app/schemas.py` | `types.ts` in each `src/lib` folder |
-| `sarvam_client.py` | `src/lib/notes/sarvam.ts` |
-| `priority.py`, `call_queue.py`, `call_brief.py` | `src/lib/calls/priority.ts`, `queue.ts`, `brief.ts` |
-| `call_results.py` | `src/lib/voice/results.ts` |
-| SQLModel, Pydantic, pytest | `node:sqlite`, checks in code, `node --test` |
+## 2. Responsibility matrix
 
-## 3. Responsibility matrix
-
-### aryan7889: data and integration
+### aryan7889: data and integration lead
 
 | Field | Details |
 | --- | --- |
-| **Owns** | Database, student memory, priority, call list, call briefs, school messages, teacher password, shared settings |
-| **Files** | See section 4 |
-| **Deliverables** | 1. `src/lib/db.ts` with every table in spec 7, and seed parents (Sara and Dev share one)<br>2. `priority.ts`: bands, repeats and order (spec 8.4)<br>3. `queue.ts`: one waiting call per parent, safe to approve twice (spec 8.5)<br>4. `brief.ts`: call brief under 150 words, from a template (spec 8.6)<br>5. Queue, student, message and question APIs<br>6. School messages, including approval into the call list<br>7. End-to-end check after each merge |
-| **Needs from others** | Call results from shresthachawla13. Screens from Member 3 |
-| **Connects through** | The tables in `db.ts` and the functions in section 7 |
-| **Tests** | `src/lib/calls/*.test.ts`, `src/lib/messages/*.test.ts`: every "aryan7889" row in section 10 |
+| **Ownership** | Database, memory, priority, call list, brief, school messages, teacher password, teacher screens, hosting |
+| **Files** | Section 3 |
+| **Deliverables** | 1. `db.ts`: all tables in spec 7, a migration for existing databases, seed parents (Sara and Dev share one)<br>2. `priority.ts`: bands, repeats, order (spec 8.4)<br>3. `queue.ts`: one waiting call per parent, attempts, calling hours, releasing stuck calls (spec 8.5)<br>4. `brief.ts`: under 150 words, from a template (spec 8.6)<br>5. Password check that lets parent routes through and covers every new teacher page<br>6. Student, queue and message APIs<br>7. Call list, Student, School message and Home screens<br>8. App online over HTTPS with a permanent disk<br>9. README with an architecture diagram<br>10. Every checkpoint, run on time |
+| **Needs** | Call outcomes and `dictate` from shresthachawla13 |
+| **Connects through** | The [shared functions](docs/ARCHITECTURE.md#functions-that-cross-an-owner-boundary) |
+| **Tests** | `src/lib/calls/*.test.ts`, `src/lib/messages/*.test.ts`, and their rows in section 6 |
 
-### shresthachawla13: Sarvam and voice
-
-| Field | Details |
-| --- | --- |
-| **Owns** | Everything that talks to Sarvam, the calling engine, parent sessions and PIN, what happens after a call |
-| **Files** | See section 4 |
-| **Deliverables** | 1. One real recording turned into notes, with the result reported to the team<br>2. Both agents created in the Sarvam dashboard (spec 9.2)<br>3. One calling interface with `mock` and `voice_agents` engines; `turn_based` only if the real call fails (spec 9)<br>4. The guarded proxy for the signed call address (spec 9.1)<br>5. PIN login with the 15 minute lock (spec 9.3)<br>6. `results.ts`: read the transcript, mark items delivered, flag the teacher (spec 8.7)<br>7. Dictation and translation calls for school messages |
-| **Needs from others** | Tables and `getBrief` from aryan7889. Parent Phone screen from Member 3 |
-| **Connects through** | `startCall(...)` for the screen, `completeCall(...)` for the database |
-| **Tests** | `src/lib/voice/*.test.ts` with stand-in replies, plus one real call each day once it works |
-
-### Member 3: screens and launch
+### shresthachawla13: Sarvam and voice lead
 
 | Field | Details |
 | --- | --- |
-| **Owns** | Every teacher and parent screen, phone layout, accessibility, hosting, README, demo |
-| **Files** | See section 4 |
-| **Deliverables** | 1. Home: record button, "Send a school message", "3 need you today"<br>2. Call list: Call first, Next, Later, with a reason on each row<br>3. Student page: dated timeline of notes and parent replies<br>4. Parent Phone: ringing, Answer, End, live captions, PIN entry<br>5. School message screen<br>6. Report screen<br>7. Loading, empty and error states on all of them<br>8. App online over https, README with an architecture diagram, two-minute demo video |
-| **Needs from others** | The response shapes in section 5. Until an API is merged, use sample data in the same shape |
-| **Connects through** | `fetch` calls to `/api/...` and `startCall(...)` |
-| **Tests** | Each screen at 390 and 1280 pixels wide, by keyboard, with no console errors. Five people try the app on Dec 29 |
+| **Ownership** | Everything that talks to Sarvam, call engines, parent sessions and PIN, call results, parent questions, Parent Phone, Report |
+| **Files** | Section 3 |
+| **Deliverables** | 1. One real recording turned into notes, with the result shared<br>2. Both agents in the Sarvam dashboard (spec 9.2)<br>3. One real browser call that says a test variable<br>4. `startCall` with `mock` and `voice_agents` engines. `turn_based` only if the real call fails (spec 9)<br>5. Guarded proxy for the signed call address (spec 9.1)<br>6. Ringing, answer and complete APIs<br>7. `results.ts`: did it reach the right person, was it delivered, does the teacher need to act (spec 8.7)<br>8. PIN login with the 15 minute lock, and incoming calls (spec 9.3)<br>9. Parent Phone screen with live captions<br>10. Report and questions, API and screen<br>11. `dictate`, and the translation preview if there is time<br>12. Demo video and submission |
+| **Needs** | `db.ts`, `getBrief`, `finishCall` and the password exemption from aryan7889 |
+| **Connects through** | The [shared functions](docs/ARCHITECTURE.md#functions-that-cross-an-owner-boundary) |
+| **Tests** | `src/lib/voice/**/*.test.ts` and `src/lib/report/*.test.ts` with stand-in replies, their rows in section 6, and one real call a day once it works |
 
-## 4. File ownership
+## 3. File ownership
 
-Only the owner edits a file. If you need a change in someone else's file, ask them, or open a small pull request that they review.
+Only the owner edits a file. **The most specific path wins.**
 
 | Path | Owner | Exists |
 | --- | --- | --- |
-| `src/lib/db.ts` | aryan7889 | To create |
-| `src/lib/notes/{store,types,rules,pipeline,config}.ts`, `notes.test.ts` | aryan7889 | Yes |
-| `src/lib/calls/` | aryan7889 | To create |
-| `src/lib/messages/` | aryan7889 | To create |
-| `src/app/api/{students,notes,recordings,queue,messages,questions,report}/` | aryan7889 | Notes and recordings only |
-| `src/proxy.ts`, `next.config.ts`, `tsconfig.json` | aryan7889 | Yes |
+| `src/lib/db.ts` | aryan7889 | No |
+| `src/lib/notes/` | aryan7889 | Yes |
+| `src/lib/notes/sarvam.ts`, `sarvam.test.ts`, `practice.ts` | shresthachawla13 | Yes |
+| `src/lib/calls/`, `src/lib/messages/` | aryan7889 | No |
+| `src/lib/voice/`, `src/lib/report/` | shresthachawla13 | No |
+| `src/app/api/recordings/`, `src/app/api/notes/` | aryan7889 | Yes |
+| `src/app/api/students/`, `src/app/api/queue/`, `src/app/api/messages/` | aryan7889 | No |
+| `src/app/api/messages/dictate/`, `src/app/api/messages/translate/` | shresthachawla13 | No |
+| `src/app/api/calls/`, `src/app/api/parent/`, `src/app/api/sarvam/` | shresthachawla13 | No |
+| `src/app/api/report/`, `src/app/api/questions/` | shresthachawla13 | No |
+| `src/app/classroom/`, `src/app/notes/`, `src/app/students/` | aryan7889 | Yes |
+| `src/app/home/`, `src/app/calls/`, `src/app/messages/` | aryan7889 | No |
+| `src/app/parent-phone/`, `src/app/report/` | shresthachawla13 | No |
+| `src/components/` | aryan7889 | Yes |
+| `src/components/parent-phone/`, `src/components/report/` | shresthachawla13 | No |
+| `src/lib/site.ts`, `src/lib/recorder.ts`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/icon.svg` | aryan7889 | Yes |
+| `src/proxy.ts`, `next.config.ts`, `tsconfig.json`, `postcss.config.mjs` | aryan7889 | Yes |
 | `package.json`, `package-lock.json`, `.env.example`, `.gitignore` | aryan7889 | Yes |
-| `TEAM_WORK_DISTRIBUTION.md` | aryan7889 (everyone edits section 13) | Yes |
-| `src/lib/notes/{sarvam,practice}.ts`, `sarvam.test.ts` | shresthachawla13 | Yes |
-| `src/lib/voice/` | shresthachawla13 | To create |
-| `src/app/api/{calls,parent,sarvam}/` | shresthachawla13 | To create |
-| `src/app/api/messages/dictate/` | shresthachawla13 | To create |
-| `src/app/{home,calls,messages,report,parent-phone,students,notes,classroom}/` | Member 3 | Students, notes and classroom |
-| `src/components/` | Member 3 | Yes |
-| `src/lib/site.ts`, `src/lib/recorder.ts`, `src/app/{layout.tsx,globals.css}` | Member 3 | Yes |
-| `src/app/page.tsx`, `src/components/landing/`, `public/media/` | Member 3, frozen | Yes |
-| `src/app/{sign-in,get-started}/`, `src/components/auth/`, `src/lib/auth.ts` | Member 3, frozen | Yes |
-| `README.md` | Member 3 | Yes |
+| `README.md`, `docs/ARCHITECTURE.md`, `docs/INTEGRATION_PLAN.md` | aryan7889 | Yes |
+| `docs/API_CONTRACTS.md` | aryan7889. Each endpoint's owner edits its section | Yes |
+| `TEAM_WORK_DISTRIBUTION.md` | aryan7889. Everyone updates their own rows in section 9 | Yes |
+| `src/app/page.tsx`, `src/components/landing/`, `public/media/` | aryan7889, frozen: bug fixes only | Yes |
+| `src/app/sign-in/`, `src/app/get-started/`, `src/components/auth/`, `src/lib/auth.ts` | aryan7889, frozen | Yes |
 | `AGENTS.md` | Nobody. Next.js writes it | Yes |
 
-Adding a package: tell aryan7889 its name and why, so `package-lock.json` changes in one place.
+## 4. Phase plan
 
-## 5. API contracts
+The order is the spec's. Each phase ends with its [checkpoint](docs/INTEGRATION_PLAN.md#3-checkpoints), which is also its acceptance test. Merge details are in the [merge order](docs/INTEGRATION_PLAN.md#2-merge-order).
 
-**Built** contracts are copied from the code and are final. **Proposed** ones use only what the spec says; the owner confirms the exact fields before anyone depends on them. A number such as P3 points to a pending decision in section 12.
+### Phase 0: prove the risky parts (Dec 26, today, one day late)
 
-Common to all:
-
-- JSON uses `camelCase`. Errors look like `{ "error": "Message for the user" }`.
-- **Teacher** routes need the teacher password (HTTP Basic): `401` if wrong, `503` if not set while practice mode is off, `403` for a request from another site.
-- **Parent** routes use a session token instead: `401` without a valid one.
-
-### Built
-
-| Endpoint | Request | Response | Errors | Owner | Used by |
-| --- | --- | --- | --- | --- | --- |
-| `POST /api/recordings` | Raw audio body, type `audio/webm`, `audio/ogg` or `audio/mp4` | `201 { id }` | 400, 413, 415 | aryan7889 | Recording |
-| `GET /api/recordings/{id}` | None | `RecordingView` | 404 | aryan7889 | Review, every 2 s |
-| `POST /api/recordings/{id}/speaker` | `{ speaker }` | `RecordingView` | 409 | aryan7889 | Review |
-| `POST /api/recordings/{id}/approve` | None | `RecordingView`. Safe to repeat | 404 | aryan7889 | Review |
-| `POST /api/recordings/{id}/retry` (not in the spec) | None | `RecordingView` | 409 | aryan7889 | Review |
-| `PATCH /api/notes/{id}` | Any of `studentId`, `summary`, `strengths[]`, `improvements[]`, `textSure: true`, `removed` | `RecordingView` | 400, 404, 409 approved, 502 Sarvam | aryan7889 | Review |
-
-All six need the teacher password. `RecordingView` is defined in `src/lib/notes/types.ts`.
-
-### Proposed
-
-| Endpoint | Access | Request | Response | Errors | Owner | Used by |
-| --- | --- | --- | --- | --- | --- | --- |
-| `GET /api/students` | Teacher | None | List of `{ id, name, rollNo, aliases }` | None known | aryan7889 | Students, Messages |
-| `GET /api/students/{id}` | Teacher | None | Student, approved notes and call results by date | 404 | aryan7889 | Student |
-| `GET /api/queue` | Teacher | None | Calls in order: guardian, children, band, reason, status, attempts | None known | aryan7889 | Call list, every 2 s |
-| `POST /api/queue/start` | Teacher | None | Calls started, at most 3 at once | P2 | aryan7889 | Call list |
-| `POST /api/messages/dictate` | Teacher | Audio, up to 30 s | `{ text }` | 415, 502 | shresthachawla13 | Messages |
-| `POST /api/messages` | Teacher | `{ text, type, dueAt, studentIds[] }`; type is `fee`, `extra_class` or `general` | The message, not yet approved | 400 | aryan7889 | Messages |
-| `POST /api/messages/{id}/approve` | Teacher | None | The message. Safe to repeat | 404 | aryan7889 | Messages |
-| `GET /api/calls/ringing?guardian_id=` | P3 | None | The ringing call, or none | P3 | shresthachawla13 | Parent Phone, every 2 s |
-| `POST /api/calls/{id}/answer` | P3 | None | Session token and agent variables | 404, 409 | shresthachawla13 | Parent Phone |
-| `POST /api/calls/{id}/complete` | Parent | `{ transcript }` | P4 | 401, 409 | shresthachawla13 | Parent Phone |
-| `POST /api/parent/login` | Public | `{ phone, pin }` | Session token and that parent's brief | 401, the same for a wrong number or PIN; P5 when locked | shresthachawla13 | Parent Phone |
-| `GET /api/report` | Teacher | None | Reached, not reached, replies, who needs the teacher | None known | aryan7889 | Report |
-| `POST /api/questions/{id}/answer` | Teacher | `{ answer }` | The question, with the answer added to the call list | 404 | aryan7889 | Report |
-| `POST /api/students/import` | Teacher | Photo of a class list | Draft rows to check | P6 | aryan7889 | First to drop |
-
-## 6. Dependencies
-
-```text
-Record ─► Upload ─► Transcribe ─► Choose speaker ─► Split and score ─► Approve      (built)
-                                                                          │
-                              School message ─► Approve ─┐                ▼
-                                                         ├────► Memory and priority
-                                                         │                │
-                                                         └──────► Call list ◄── Parent calls in with PIN
-                                                                          │
-                                                                 Brief ─► Call ─► Result ─► Report
-```
-
-| Can start now, with sample data | Must wait for |
-| --- | --- |
-| Real recording test, two agents, one real test call | Sarvam key only |
-| Tables, priority, call list | Nothing |
-| Mock calling engine, PIN rules | Nothing |
-| Every screen, using the shapes in section 5 | Nothing |
-| Hosting test with today's app | Nothing |
-| Answering a real call from the call list | Tables, call list, brief, engine |
-| Marking items delivered | Tables, engine |
-| Report with real data | Call results |
-| PIN login with real parents | Tables |
-
-**`src/lib/db.ts` blocks the most work, so it is merged first.**
-
-## 7. Agreements between modules
-
-Proposed names. The provider may change them, but tells the team before merging.
-
-| Function | Provider | Used by | Promise |
+| Owner | Task | Depends on | Delivers |
 | --- | --- | --- | --- |
-| `queueNotes(noteIds)` | aryan7889 | Approve notes | Adds to the parent's waiting call, or creates one. Repeating it changes nothing |
-| `queueMessage(messageId)` | aryan7889 | Approve message | Same promise |
-| `getBrief(callJobId)` | aryan7889 | Answer a call, PIN login | Approved items only, that parent's children only, under 150 words |
-| `finishCall(callJobId, result)` | aryan7889 | `completeCall` | Updates items, attempts and status in one transaction |
-| `startCall({ callJobId, sessionToken, onTranscript, onState, onEnd })` | shresthachawla13 | Parent Phone | Returns `{ stop() }`. The same for every engine (spec 9) |
-| `completeCall(callJobId, transcript)` | shresthachawla13 | Complete route | Scores the transcript, then calls `finishCall` |
+| shresthachawla13 | Create the Sarvam key and both agents. Check that the credits cover Voice Agents | Nothing | IDs in `.env.local` |
+| shresthachawla13 | Record the script in spec 12 and turn it into notes | Key | Result and any problems, shared |
+| shresthachawla13 | One real browser call. Find the signed address request (D5) | Key, agents | Yes or no on `voice_agents` |
+| aryan7889 | Review and approve these documents | Nothing | A merged plan |
+| aryan7889 | Put today's app online and try its microphone | Nothing | An HTTPS link |
 
-A note marked "Handle personally" never reaches `queueNotes`. Check this in both places.
-
-## 8. Phase plan
-
-Phase 0 was planned for Dec 25. Its real Sarvam tests are still open, so they come first today.
-
-### Phase 0: prove the risky parts (Dec 26, today)
-
-| Member | Task |
-| --- | --- |
-| shresthachawla13 | Sarvam key. One real recording of the script in spec 12. Both agents. One real browser call that uses a test variable. Check that credits cover Voice Agents |
-| aryan7889 | Merge this file and settle the "Before coding" decisions |
-| Member 3 | Fork, clone, run the app. Put today's app online and check that the microphone works there |
-
-**Done when** the agent speaks the test variable, and all five students in the script get the right note. **If the call does not work within 3 hours, build `turn_based`.**
+**If the call does not work within 3 hours, build `turn_based`.** No real calling code is written before this answer.
 
 ### Phase 1: data and rules (Dec 26)
 
-| Member | Task |
-| --- | --- |
-| aryan7889 | `db.ts`, seed parents, `priority.ts`, `queue.ts`, tests |
-| shresthachawla13 | Calling interface and the `mock` engine |
-| Member 3 | Call list and Parent Phone screens with sample data |
+| Owner | Task | Supports | Depends on | Delivers |
+| --- | --- | --- | --- | --- |
+| aryan7889 | Tables, migration, seed parents | None | Approved plan | `db.ts`, merged first |
+| aryan7889 | Password check for parent routes and new pages | shresthachawla13 lists the routes | Approved plan | `proxy.ts` |
+| aryan7889 | Priority, call list, brief, with tests | None | `db.ts` | `src/lib/calls/` |
+| shresthachawla13 | `startCall` and the `mock` engine | None | Nothing | `src/lib/voice/client/` |
+| shresthachawla13 | Settle D1 | aryan7889 agrees | Nothing | Updated contract |
 
-**Done when** the call list tests in section 10 pass in practice mode. **Merge order:** `db.ts` first, then the rest in any order.
+### Phase 2: recording to approved memory (Dec 27, morning)
 
-### Phase 2: recording to approved memory (mostly built, finish Dec 27 morning)
-
-| Member | Task |
-| --- | --- |
-| aryan7889 | Approving notes adds them to the call list. Student API |
-| shresthachawla13 | Fix whatever the real recording showed. Adjust the safety and support limits with aryan7889 |
-| Member 3 | Student page |
-
-**Done when** a real recording becomes approved notes, and unclear names cannot be approved.
+| Owner | Task | Supports | Depends on | Delivers |
+| --- | --- | --- | --- | --- |
+| aryan7889 | Approval fills the call list | None | Phase 1 | Change to `pipeline.ts` |
+| aryan7889 | Student API and page | None | `db.ts` | Dated timeline |
+| shresthachawla13 | Fix what the real recording showed | aryan7889 adjusts limits in `rules.ts` | Phase 0 | Change to `sarvam.ts` |
 
 ### Phase 3: outgoing calls (Dec 27)
 
-| Member | Task |
-| --- | --- |
-| aryan7889 | Queue API, `brief.ts`, `finishCall`, report API |
-| shresthachawla13 | `voice_agents` engine, guarded proxy, answer and complete routes, `results.ts` |
-| Member 3 | Connect the call list and Parent Phone. Report screen |
-
-**Done when** Kabir's parent rings first, a real conversation happens, and the reply appears in the report.
+| Owner | Task | Supports | Depends on | Delivers |
+| --- | --- | --- | --- | --- |
+| aryan7889 | Queue API and Call list screen | None | Phase 1 | Call first, Next, Later, with reasons |
+| aryan7889 | `finishCall` and releasing stuck calls | None | Phase 1 | `queue.ts` |
+| shresthachawla13 | Ringing, answer, complete, `results.ts` | None | D1, `finishCall` | Works with `mock` |
+| shresthachawla13 | Parent Phone screen | aryan7889 reviews the design | `startCall` | Ring, Answer, End, captions |
+| shresthachawla13 | `voice_agents` engine and guarded proxy | None | Phase 0 | A real conversation |
+| shresthachawla13 | Report API and screen | None | `finishCall` | Reached, not reached, needs you |
 
 ### Phase 4: school messages and incoming calls (Dec 28)
 
-| Member | Task |
-| --- | --- |
-| aryan7889 | Messages API, merged calls, teacher answers to questions |
-| shresthachawla13 | Dictation, translation preview, PIN login, inbound agent, saved questions |
-| Member 3 | School message screen, PIN entry, Home |
+| Owner | Task | Supports | Depends on | Delivers |
+| --- | --- | --- | --- | --- |
+| shresthachawla13 | `dictate`, first thing | None | Nothing | Speech to message text |
+| aryan7889 | School messages, API and screen | None | Phase 1, `dictate` | Merged calls |
+| aryan7889 | Home | None | Report API | Record, message, "3 need you today" |
+| shresthachawla13 | PIN login and incoming calls | aryan7889 provides `openIncomingCall` | Phase 3 | Parent calls first |
+| shresthachawla13 | Saved questions and teacher answers | aryan7889 provides `queueAnswer` | Phase 3 | Questions in the report |
 
-**Done when** a parent with feedback and a message gets one call, and a parent who calls first leaves the list. **No new features after tonight.**
+**No new features after tonight.**
 
-### Phase 5: polish and submit (Dec 29, submit early Dec 30)
+### Phase 5: polish and submit (Dec 29, submit early on Dec 30)
 
-| Member | Task |
-| --- | --- |
-| aryan7889 | Run all of section 10 on the online app. Fix data bugs |
-| shresthachawla13 | Second language, call limits, recorded backup of a working call |
-| Member 3 | Error states, accessibility, README, test with five people, demo video, submission |
+| Owner | Task | Supports | Depends on | Delivers |
+| --- | --- | --- | --- | --- |
+| aryan7889 | Every check in section 6 on the online app | shresthachawla13 | Phase 4 | All checks pass |
+| aryan7889 | README, error states, accessibility | shresthachawla13, own screens | Phase 4 | Finished app |
+| shresthachawla13 | Hindi, call limits, recorded backup call | None | Phase 3 | Second language |
+| shresthachawla13 | Demo video and submission | aryan7889 | Checks pass | Submitted |
+| Both | Try the app with five people | None | App online | A list of fixes |
 
-**If time runs out, drop in this order:** class list photo import, voice preview, translation preview, teacher answers sent as callbacks. **Never drop** teacher approval, the PIN or the safety rule.
+## 5. Working rules
 
-## 9. Git workflow
+**Git**
 
-1. Work in your fork, on a branch named `feature/<short-name>`, started from the main repo's latest `main`.
-2. Open a small pull request at least once a day. The hackathon counts commit days.
-3. Before opening it, run `npm test` and `npm run build`. Look at **Files changed** and check that your feature is really there.
-4. The owner of any changed file reviews it. For your own files, any teammate reviews.
-5. shresthachawla13 merges with **Create a merge commit**, never "Squash".
-6. After a merge, everyone updates before continuing. If there is a conflict, the file's owner decides.
+1. Never commit straight to `main`. Work on a short branch: `feat/data-...` (aryan7889), `feat/voice-...` (shresthachawla13), or `docs/...`. One feature per branch.
+2. Start each branch from the latest `main`. aryan7889 works in a fork; shresthachawla13 may push branches to the main repo.
+3. Commit at least once a day with a clear message. The hackathon counts commit days.
+4. Before a pull request, run `npm test` and `npm run build`, then look at **Files changed** and check that your feature is really there.
+5. The other member reviews. If you changed a file they own, they must approve it.
+6. aryan7889 decides the merge order. shresthachawla13 merges with **Create a merge commit**, not "Squash".
+7. The file's owner resolves its conflicts. Never discard someone's uncommitted work.
+8. Never commit `.env.local`, the `data` folder, or real people's details.
+9. Keep one clone of the project, and never clone it inside itself.
 
-Set up once, in PowerShell:
+**Code**
 
-```powershell
-git remote add upstream https://github.com/shresthachawla13/teacher-ai-assistant.git
-```
+- Follow the spec. Suggest extras; do not build them.
+- Keep `MOCK_MODE=true` unless you are running an announced Sarvam test.
+- Never invent a Sarvam endpoint, field or model. Read the docs page (spec 15) first.
+- Models handle language; plain code makes decisions. Test every rule.
+- Comment every function another member uses.
+- Never bypass approval or a [safety rule](docs/ARCHITECTURE.md#6-safety-where-each-rule-is-enforced).
+- Never silently change an [agreed interface](docs/INTEGRATION_PLAN.md#4-changing-an-agreed-interface).
 
-Start a feature:
+**Done means:** its checks pass, it works at phone width, it has loading, empty and error states, the other member reviewed it, and it is merged.
 
-```powershell
-git switch main
-git pull --ff-only upstream main
-git switch -c feature/priority
-```
+## 6. Checks and who proves them
 
-Bring new changes into a branch you are working on:
-
-```powershell
-git fetch upstream
-git merge upstream/main
-```
-
-**Never commit** `.env.local`, the `data` folder, or real student, parent or phone details. The repo is public.
-
-## 10. Checks and who proves them
-
-From spec 12. "Tested" means an automated test passes today in practice mode.
+From spec 12. "Passes" means an automated test passes in practice mode.
 
 | Check | Expected | Owner | State |
 | --- | --- | --- | --- |
-| Only "Riya" is said | Cannot be approved until a student is picked | aryan7889 | Tested |
-| Another student's name in a note | Needs review | aryan7889 | Tested |
-| "Neha said someone is hurting her" | Handle personally | aryan7889 | Tested for notes. Call list open |
-| Students not mentioned | Listed, no note | aryan7889 | Tested |
-| Kabir and Aman | Shown as repeats | aryan7889 | Tested |
-| Kabir's band | Call first, with a reason | aryan7889 | Open |
-| Riya Sharma's band | Later, 18 out of 20 kept exactly | aryan7889 | Open |
+| Only "Riya" is said | Cannot be approved until a student is picked | aryan7889 | Passes |
+| Another student's name in a note | Needs review | aryan7889 | Passes |
+| Students not mentioned | Listed, no note | aryan7889 | Passes |
+| "Neha said someone is hurting her" | Handle personally, never in the call list | aryan7889 | Passes for notes. Call list open |
+| Aman | Handwriting shown as a repeat | aryan7889 | Passes |
+| Kabir | Call first, reason shows a repeat | aryan7889 | Repeat passes. Band open |
+| Riya Sharma | Later, 18 out of 20 kept exactly | aryan7889 | Open |
 | Sara and Dev | One call for both | aryan7889 | Open |
-| Approve twice | No duplicate calls | aryan7889 | Tested for notes. Calls open |
+| Approve twice | No duplicate calls | aryan7889 | Passes for notes. Calls open |
 | Fee message and feedback for Kabir | One call, two items | aryan7889 | Open |
+| Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Open. Added by us |
 | Kabir's parent calls first | Delivered items leave the list | shresthachawla13 | Open |
 | "I already paid" | Teacher is told | shresthachawla13 | Open |
 | Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Open |
 | Parent asks something unknown | Question saved, no guess | shresthachawla13 | Open |
 | Five wrong PINs | Locked for 15 minutes | shresthachawla13 | Open |
 | Call proxy without a valid token | Rejected | shresthachawla13 | Open |
-| Whole demo on the online app | Works on a phone | Member 3 | Open |
 
-**A feature is done when** its checks pass, it works at phone width, it has loading, empty and error states, a teammate has reviewed it, and it is merged.
-
-## 11. Risks
+## 7. Risks
 
 | Risk | Owner | Plan |
 | --- | --- | --- |
-| Browser calls do not work | shresthachawla13 | Test today. Switch to `turn_based` after 3 hours |
-| Credits run out, or do not cover calls | shresthachawla13 | Practice mode by default, calls of 2 minutes at most, reuse saved replies |
-| Everyone waits for the tables | aryan7889 | `db.ts` is the first merge, today |
-| Hosting loses the database | Member 3 | Use a host with a permanent disk, not serverless. Test today |
-| Teacher password blocks parents | aryan7889 | `src/proxy.ts` covers all of `/api` today. Exempt parent routes only when they check tokens |
-| Late merge conflicts | Everyone | Daily pull requests, file owners |
+| Browser calls do not work | shresthachawla13 | Test today. `turn_based` after 3 hours |
+| Credits run out, or do not cover calls | shresthachawla13 | Practice mode, 2 minute calls, reuse saved replies |
+| Two people, three people's work | Both | Two cuts already made. Check progress each evening and drop the next item early |
+| Everyone waits for the tables | aryan7889 | `db.ts` is the first code merged |
+| Hosting loses the database | aryan7889 | A host with a permanent disk. Test today |
+| shresthachawla13 is ill or offline near the deadline | aryan7889 | Submission steps and Sarvam access agreed by Dec 28 |
 
-## 12. Pending decisions
+## 8. Pending decisions
 
-| No. | Question | Who decides | When |
+API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending-decisions).
+
+| No. | Question | Decides | Needed by |
 | --- | --- | --- | --- |
-| P0 | Name and GitHub username of Member 3 | Team | Before coding |
-| P1 | Do shresthachawla13 and Member 3 accept their roles? | Team | Before coding |
-| P2 | What `queue/start` returns outside calling hours or with 3 calls running | aryan7889 | Phase 1 |
-| P3 | How the Parent Phone demo proves which parent it is before a call is answered. The spec gives only `guardian_id` | shresthachawla13 | Phase 1 |
-| P4 | What `calls/{id}/complete` returns | shresthachawla13 | Phase 1 |
-| P5 | Whether a locked PIN gives its own error or the same one as a wrong PIN | shresthachawla13 | Phase 4 |
-| P6 | Errors for the class list photo import, if it is built | aryan7889 | Phase 5 |
-| P7 | Where to host | Member 3 | Today |
-| P8 | Hide or remove Sign In and Get Started, which do nothing yet | Team | Phase 5 |
+| T1 | Does aryan7889 accept this split? | aryan7889 | Before coding |
+| T2 | Where do we host? | aryan7889 | Phase 0 |
+| T3 | Hide or remove Sign In and Get Started, which do nothing yet? | Both | Phase 5 |
 
-**Suggestion, not in the spec:** adding students by hand. Without it or the photo import, the app only has the invented class, which is enough for the demo.
+**Suggestion, not in the spec:** adding students by hand. Without the photo import, the app has only its invented class, which is enough for the demo.
 
-## 13. Progress
+## 9. Progress tracker
 
-Update your own rows in the same pull request as the work. Use: Not started, In progress, In review, Merged.
+Update your own rows in the same pull request as the work. Statuses: NOT STARTED, IN PROGRESS, BLOCKED, IN REVIEW, COMPLETED.
 
-| Item | Owner | Due | Status |
-| --- | --- | --- | --- |
-| Real recording test | shresthachawla13 | Dec 26 | Not started |
-| Real call test | shresthachawla13 | Dec 26 | Not started |
-| App online | Member 3 | Dec 26 | Not started |
-| Tables and seed parents | aryan7889 | Dec 26 | Not started |
-| Priority and call list | aryan7889 | Dec 26 | Not started |
-| Mock calling engine | shresthachawla13 | Dec 26 | Not started |
-| Call list and Parent Phone screens | Member 3 | Dec 27 | Not started |
-| Approval feeds the call list | aryan7889 | Dec 27 | Not started |
-| Student page | Member 3 | Dec 27 | Not started |
-| Real calls and results | shresthachawla13 | Dec 27 | Not started |
-| Report | aryan7889 (API), Member 3 (screen) | Dec 27 | Not started |
-| School messages | aryan7889 (API), Member 3 (screen) | Dec 28 | Not started |
-| Dictation and translation preview | shresthachawla13 | Dec 28 | Not started |
-| PIN login and incoming calls | shresthachawla13 | Dec 28 | Not started |
-| Home | Member 3 | Dec 28 | Not started |
-| README, demo video, submission | Member 3 | Dec 29 | Not started |
+| Task | Owner | Status | Dependency | Verification |
+| --- | --- | --- | --- | --- |
+| **Phase 0** | | | | |
+| Recording to approved notes, practice mode | aryan7889 | COMPLETED | None | 17 tests pass |
+| Team plan | shresthachawla13 | IN PROGRESS | None | aryan7889 approves, merged |
+| Real recording test | shresthachawla13 | NOT STARTED | Sarvam key | Five students, five right notes |
+| Both agents created | shresthachawla13 | NOT STARTED | Sarvam key | IDs work in a call |
+| Real call test, D5 answered | shresthachawla13 | NOT STARTED | Agents | The agent says the test variable |
+| App online | aryan7889 | NOT STARTED | T2 | Microphone works, data survives a restart |
+| **Phase 1** | | | | |
+| Tables, migration, seed parents | aryan7889 | NOT STARTED | Team plan | Works on a new and an old `data` folder |
+| Password check for parent routes and new pages | aryan7889 | NOT STARTED | Team plan | Test: parent routes reachable, teacher pages not |
+| Priority | aryan7889 | NOT STARTED | Tables | Kabir first, Riya Sharma later |
+| Call list and brief | aryan7889 | NOT STARTED | Tables | No duplicates, Sara and Dev in one call |
+| `startCall` with `mock` | shresthachawla13 | NOT STARTED | None | Scripted call plays and `stop()` ends it |
+| D1 settled | shresthachawla13 | NOT STARTED | None | Contract updated |
+| **Phase 2** | | | | |
+| Approval fills the call list | aryan7889 | NOT STARTED | Call list | Approving twice adds one call |
+| Student API and page | aryan7889 | NOT STARTED | Tables | Notes and replies by date |
+| Fixes from the real recording | shresthachawla13 | NOT STARTED | Real recording test | Checkpoint 2 passes |
+| **Phase 3** | | | | |
+| Queue API and Call list screen | aryan7889 | NOT STARTED | Call list | Live status, at most 3 calls |
+| `finishCall` and stuck calls | aryan7889 | NOT STARTED | Call list | No call stays `in_call` |
+| Ringing, answer, complete, results | shresthachawla13 | NOT STARTED | D1, `finishCall`, password check | Wrong person: nothing delivered |
+| Parent Phone screen | shresthachawla13 | NOT STARTED | `startCall` | Ring, Answer, End, captions |
+| Real engine and proxy | shresthachawla13 | NOT STARTED | Real call test | No token, no call |
+| Report API and screen | shresthachawla13 | NOT STARTED | `finishCall` | Kabir's reply is shown |
+| **Phase 4** | | | | |
+| `dictate` | shresthachawla13 | NOT STARTED | None | Spoken message becomes text |
+| School messages, API and screen | aryan7889 | NOT STARTED | Call list, `dictate` | Kabir: one call, two items |
+| Home | aryan7889 | NOT STARTED | Report API | Correct "need you" number |
+| PIN login and incoming calls | shresthachawla13 | NOT STARTED | Phase 3 | Lock works, items leave the list |
+| Questions and teacher answers | shresthachawla13 | NOT STARTED | Phase 3 | Answer joins the next call |
+| Translation preview, if time | shresthachawla13 | NOT STARTED | D6 | Hindi preview shown |
+| **Phase 5** | | | | |
+| Every check in section 6 on the online app | aryan7889 | NOT STARTED | Phase 4 | All rows pass |
+| Error states and accessibility | aryan7889 | NOT STARTED | Phase 4 | Usable by keyboard and at 390 pixels wide |
+| Hindi calls | shresthachawla13 | NOT STARTED | Real engine | One full call in Hindi |
+| README with diagram | aryan7889 | NOT STARTED | None | A new person can run the app |
+| Try with five people | shresthachawla13 | NOT STARTED | App online | Fixes listed and done |
+| Demo video, backup, submission | shresthachawla13 | NOT STARTED | All checks | Submission confirmed |
 
-**Daily message to the group:** what I merged, what I am doing next, what is blocking me.
-
-**Using an AI assistant?** Start with: "Read TEAM_WORK_DISTRIBUTION.md and README.md. I am `<your GitHub name>`. Only edit files I own. Build `<item from section 13>` and run `npm test` and `npm run build`."
+**Using an AI assistant?** Start with: "Read TEAM_WORK_DISTRIBUTION.md and the files in docs/. I am `<your GitHub name>`. Only edit files I own. Build `<task from section 9>`, then run `npm test` and `npm run build`."

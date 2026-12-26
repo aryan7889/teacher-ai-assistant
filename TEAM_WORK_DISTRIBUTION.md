@@ -207,11 +207,11 @@ From spec 12. "Passes" means an automated test passes in practice mode.
 | Fee message and feedback for Kabir | One call, two items | aryan7889 | Passes for the rules. Message screen open |
 | Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Passes. Added by us |
 | Kabir's parent calls first | Delivered items leave the list | shresthachawla13 | Open |
-| "I already paid" | Teacher is told | shresthachawla13 | Open |
-| Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Open |
-| Parent asks something unknown | Question saved, no guess | shresthachawla13 | Open |
-| Five wrong PINs | Locked for 15 minutes | shresthachawla13 | Open |
-| Call proxy without a valid token | Rejected | shresthachawla13 | Open |
+| "I already paid" | Teacher is told | shresthachawla13 | Passes |
+| Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Not delivered: passes. Nothing shared: test with the real agent |
+| Parent asks something unknown | Question saved, no guess | shresthachawla13 | Saved: passes. No guess: test with the real agent |
+| Five wrong PINs | Locked for 15 minutes | shresthachawla13 | Passes |
+| Call proxy without a valid token | Rejected | shresthachawla13 | Passed, Dec 26 |
 
 ## 7. Risks
 
@@ -233,7 +233,7 @@ API questions D1 to D6 are in [API_CONTRACTS.md](docs/API_CONTRACTS.md#6-pending
 | T1 | Does aryan7889 accept this split? **Yes, Dec 26** | aryan7889 | Settled |
 | T2 | Where do we host? | aryan7889 | Phase 0 |
 | T3 | Hide or remove Sign In and Get Started, which do nothing yet? | Both | Phase 5 |
-| T4 | Add `SARVAM_VOICE_API_KEY` and the org, workspace and agent ids to `.env.example`? Voice calls need them | aryan7889 | Phase 1 |
+| T4 | Add `SARVAM_VOICE_API_KEY` and the org, workspace and agent ids to `.env.example`? Voice calls need them. Also `REAL_CALLS`, and approve `.npmrc` and `@sarvam/voice-agents-sdk` 0.0.42 | aryan7889 | Phase 1 |
 
 **Suggestion, not in the spec:** adding students by hand. Without the photo import, the app has only its invented class, which is enough for the demo.
 
@@ -255,8 +255,8 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Password check for parent routes and new pages | aryan7889 | NOT STARTED | Team plan | Test: parent routes reachable, teacher pages not |
 | Priority | aryan7889 | IN REVIEW | Tables | Kabir first, Riya Sharma later |
 | Call list and brief | aryan7889 | IN REVIEW | Tables | No duplicates, Sara and Dev in one call |
-| `startCall` with `mock` | shresthachawla13 | NOT STARTED | None | Scripted call plays and `stop()` ends it |
-| D1 settled | shresthachawla13 | NOT STARTED | None | Contract updated |
+| `startCall` with `mock` | shresthachawla13 | IN REVIEW | None | Scripted call plays and `stop()` ends it |
+| D1 settled | shresthachawla13 | IN REVIEW | None | Contract updated |
 | **Phase 2** | | | | |
 | Approval fills the call list | aryan7889 | IN REVIEW | Call list | Approving twice adds one call |
 | Student API and page | aryan7889 | NOT STARTED | Tables | Notes and replies by date |
@@ -264,9 +264,9 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | **Phase 3** | | | | |
 | Queue API and Call list screen (Start button waits for Parent Phone) | aryan7889 | IN REVIEW | Call list | Live status, at most 3 calls |
 | `finishCall` and stuck calls | aryan7889 | IN REVIEW | Call list | No call stays `in_call` |
-| Ringing, answer, complete, results | shresthachawla13 | NOT STARTED | D1, `finishCall`, password check | Wrong person: nothing delivered |
-| Parent Phone screen | shresthachawla13 | NOT STARTED | `startCall` | Ring, Answer, End, captions |
-| Real engine and proxy | shresthachawla13 | NOT STARTED | Real call test | No token, no call |
+| Ringing, answer, complete, results | shresthachawla13 | IN REVIEW | D1, `finishCall`, password check | Wrong person: nothing delivered |
+| Parent Phone screen | shresthachawla13 | IN REVIEW | `startCall` | Ring, Answer, End, captions |
+| Real engine and proxy | shresthachawla13 | IN PROGRESS: built, one real call still to try | Real call test | No token, no call |
 | Report API and screen | shresthachawla13 | NOT STARTED | `finishCall` | Kabir's reply is shown |
 | **Phase 4** | | | | |
 | `dictate` | shresthachawla13 | NOT STARTED | None | Spoken message becomes text |

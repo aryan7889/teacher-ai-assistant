@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { NoteView, RecordingView } from "@/lib/notes/types";
 import { routes } from "@/lib/site";
-import { day } from "./labels";
+import { day } from "@/lib/notes/labels";
 import { NoteCard } from "./note-card";
 
 const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold transition duration-300 ease-settle active:scale-[0.98] disabled:opacity-60";
@@ -56,10 +56,16 @@ export function Review({ initial }: { initial: RecordingView }) {
     }
   }, []);
 
+  const reload = async () => {
+    const next = await fetch(`/api/recordings/${id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+    if (next) setRecording(next);
+  };
+
   const personal = notes.filter((n) => n.status === "teacher_only");
   const unclear = notes.filter((n) => n.status === "draft" && n.reasons.length);
   const clear = notes.filter((n) => n.status === "draft" && !n.reasons.length);
   const approved = notes.filter((n) => n.status === "approved");
+  const callable = approved.some((n) => recording.students.find((s) => s.id === n.studentId)?.hasParent);
   const removed = notes.filter((n) => n.status === "rejected");
   const section = (title: string, hint: string, list: NoteView[]) =>
     list.length > 0 && (
@@ -68,7 +74,7 @@ export function Review({ initial }: { initial: RecordingView }) {
         <p className="mt-1 text-ink-soft">{hint}</p>
         <ul className="mt-4 grid gap-4">
           {list.map((note) => (
-            <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} />
+            <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} reload={reload} />
           ))}
         </ul>
       </section>
@@ -130,7 +136,7 @@ export function Review({ initial }: { initial: RecordingView }) {
               <h2 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight"><ShieldAlert className="size-6 shrink-0" aria-hidden />Handle personally</h2>
               <p className="mt-1">This may be about a child’s safety or health. It will never go into a call to a parent.</p>
               <ul className="mt-4 grid gap-4">
-                {personal.map((note) => <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} />)}
+                {personal.map((note) => <NoteCard key={note.id} note={note} students={recording.students} send={send} busy={busy} reload={reload} />)}
               </ul>
             </section>
           )}
@@ -147,7 +153,7 @@ export function Review({ initial }: { initial: RecordingView }) {
                 </div>
               )}
               {recording.unused.length > 0 && (
-                <details>
+                <details open>
                   <summary className="cursor-pointer text-lg font-semibold">Not used in any note: {recording.unused.length} {recording.unused.length === 1 ? "line" : "lines"}</summary>
                   <ul className="mt-1 text-ink-soft">{recording.unused.map((line, i) => <li key={i}>“{line}”</li>)}</ul>
                 </details>
@@ -160,7 +166,7 @@ export function Review({ initial }: { initial: RecordingView }) {
               <ul className="mt-2 grid gap-2">
                 {removed.map((note) => (
                   <li key={note.id} className="flex flex-wrap items-center gap-x-3 text-ink-soft">
-                    <span>{note.heardName}: {note.summary}</span>
+                    <span>{note.heardName || "No name heard"}: {note.summary}</span>
                     <button type="button" disabled={busy} onClick={() => send(`/api/notes/${note.id}`, "PATCH", { removed: false })} className="min-h-11 font-semibold text-blazer underline underline-offset-4">Put Back</button>
                   </li>
                 ))}
@@ -176,14 +182,14 @@ export function Review({ initial }: { initial: RecordingView }) {
             {problem ? (
               <p role="alert" className="flex items-center gap-2 font-medium text-[#9c3522]"><CircleAlert className="size-5 shrink-0" aria-hidden />{problem}</p>
             ) : (
-              <p className="text-ink-soft">{status === "approved" ? "Calling parents isn’t built yet, so nothing has been sent." : unclear.length ? `${unclear.length} still ${unclear.length === 1 ? "needs" : "need"} checking` : "Nothing is sent to parents yet."}</p>
+              <p className="text-ink-soft">{status === "approved" ? (callable ? "The parents are on your call list. Nobody has been called yet." : "No parent is saved for these students, so nobody will be called.") : unclear.length ? `${unclear.length} still ${unclear.length === 1 ? "needs" : "need"} checking` : "Nothing is sent to parents yet."}</p>
             )}
             {clear.length > 0 ? (
               <button type="button" disabled={busy} onClick={() => send(`/api/recordings/${id}/approve`, "POST")} className={`${primary} max-sm:w-full`}>
                 <Check className="size-5" aria-hidden />
                 {unclear.length ? `Approve ${clear.length} clear ${clear.length === 1 ? "note" : "notes"}` : clear.length === 1 ? "Approve this note" : `Approve all ${clear.length} notes`}
               </button>
-            ) : status === "approved" && <Link href={routes.students} className={`${primary} max-sm:w-full`}>See Your Class</Link>}
+            ) : status === "approved" && <Link href={callable ? routes.calls : routes.students} className={`${primary} max-sm:w-full`}>{callable ? "See the Call List" : "See Your Class"}</Link>}
           </div>
         </div>
       )}

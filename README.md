@@ -11,7 +11,7 @@ Needs Node.js 22.18 or newer. `npm test` checks the rules and never spends Sarva
 
 | Path | What lives there |
 | --- | --- |
-| `src/app` | Routes: `/`, `/classroom`, `/notes/[id]`, `/students`, `/sign-in`, `/get-started`; design tokens in `globals.css` |
+| `src/app` | Routes: `/`, `/classroom`, `/notes/[id]`, `/students`, `/calls`, `/sign-in`, `/get-started`; design tokens in `globals.css` |
 | `src/components/landing` | One file per landing page section |
 | `src/lib/site.ts` | Product name, navigation links, routes |
 | `src/lib/auth.ts` | `signIn` and `createAccount`, not connected yet: put your auth provider here |
@@ -21,7 +21,10 @@ Needs Node.js 22.18 or newer. `npm test` checks the rules and never spends Sarva
 | `src/lib/notes/rules.ts` | Every decision about a note, in plain code |
 | `src/lib/notes/pipeline.ts` | Recording to approved notes, step by step |
 | `src/lib/notes/sarvam.ts` | The only file that talks to Sarvam; `practice.ts` stands in for it |
-| `src/lib/notes/store.ts` | SQLite database, kept in `data/` |
+| `src/lib/db.ts` | The SQLite database, kept in `data/`: tables, migrations and the invented class |
+| `src/lib/notes/store.ts` | Reads and writes students, recordings and notes |
+| `src/lib/calls` | The call list: who is called first, one call per parent, and what the agent may say |
+| `src/components/calls` | The call list screen |
 | `src/proxy.ts` | Teacher password |
 | `public/media` | The looping classroom film (AV1 and H.264), the teacher's welcome and resting clips, and stills |
 
@@ -43,7 +46,7 @@ The teacher on that screen is two clips cut from the classroom film: `teacher-we
 3. Prism scores each note for attention, safety and whether the quotes support it.
 4. The teacher reviews. A name shared by two students, another child's name, or an unsupported claim blocks approval until it is fixed. Safety and health concerns are marked "Handle personally" and can never be approved for a call.
 
-Approved notes appear in **Your class**. The class is invented and is created on first run. The call list and parent calls are not built yet.
+Approved notes appear in **Your class**. The class is invented and is created on first run. Their parents join the **Call list**, most urgent first. Parent calls are not built yet.
 
 ### Practice mode and real recordings
 
@@ -56,3 +59,17 @@ Copy-Item .env.example .env.local
 In `.env.local` set `MOCK_MODE=false`, `SARVAM_API_KEY` and `TEACHER_PASSWORD`, then restart the app. The browser asks for the password; the user name can be anything. Audio is deleted from this computer once it has been transcribed. To start over, stop the app and delete the `data` folder.
 
 The app keeps its data on the machine it runs on, so host it on a server with a disk rather than on serverless hosting.
+
+### Invented parents
+
+For the demo. The phone numbers cannot be real, and the PINs are public on purpose.
+
+| Parent | Child | Phone | PIN | Language |
+| --- | --- | --- | --- | --- |
+| Sunita Gupta | Aman | 0000000001 | 1101 | Hindi |
+| Meera Nair | Dev and Sara | 0000000002 | 1102 | English |
+| Anil Rao | Ishaan | 0000000003 | 1103 | English |
+| Farah Khan | Kabir | 0000000004 | 1104 | English |
+| Prakash Joshi | Neha | 0000000005 | 1105 | Hindi |
+| Pooja Sharma | Riya Sharma | 0000000006 | 1106 | English |
+| Rohit Verma | Riya Verma | 0000000007 | 1107 | Hindi |

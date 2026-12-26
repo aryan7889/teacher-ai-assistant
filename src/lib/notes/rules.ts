@@ -26,6 +26,30 @@ export function matchName(heard: string, students: Student[]) {
 }
 
 /**
+ * Puts the right child's name where a wrong one was written. `wrong` may include
+ * names the right child shares, such as "Riya" for both Riyas; those stay.
+ */
+export function swapName(text: string, wrong: string[], right: Pick<Student, "name" | "aliases">) {
+  const first = right.name.split(" ")[0];
+  const own = [right.name, first, ...right.aliases].map(plain);
+  return [...new Set(wrong)]
+    .filter((name) => plain(name) && !own.includes(plain(name)))
+    .sort((a, b) => b.length - a.length)
+    .reduce((result, name) => {
+      const pattern = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+      return result.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${pattern}(?![\\p{L}\\p{M}\\p{N}])`, "giu"), () => first);
+    }, text);
+}
+
+/** The one student a name must mean. "Kabir Sethi" may be a new child, so it is not taken for Kabir Khan. */
+export function certainMatch(heard: string, students: Student[]) {
+  const matches = matchName(heard, students);
+  const name = plain(heard);
+  const [only] = matches;
+  return matches.length === 1 && [only.name, firstName(only), ...only.aliases].some((n) => plain(n) === name) ? only : null;
+}
+
+/**
  * The name as it was really spoken. A model may tidy "Riya" into "Riya Sharma",
  * which would hide that the name was unclear.
  */
@@ -94,7 +118,7 @@ export function resolveEntries(entries: SplitEntry[], lines: string[], students:
       heardName: spoken ?? entry.heardName,
       // A shared name is never guessed. Otherwise the model's pick stays as a suggestion.
       studentId: matches.length > 1 ? null : entry.studentId,
-      studentSure: spoken !== null && matches.length === 1 && matches[0].id === entry.studentId,
+      studentSure: spoken !== null && entry.studentId !== null && certainMatch(spoken, students)?.id === entry.studentId,
     };
     const same = next.studentSure && settled.find((e) => e.studentSure && e.studentId === next.studentId);
     if (!same) {

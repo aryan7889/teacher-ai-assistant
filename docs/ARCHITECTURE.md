@@ -93,11 +93,19 @@ type CallOutcome = {
 };
 ```
 
-`finishCall` saves the result and questions as well, so a call is never half recorded.
+`finishCall` saves the result and questions as well, so a call is never half recorded. It returns false if the call has already ended.
+
+Details the spec leaves open, decided in `src/lib/calls/`:
+
+- An answer to a parent's question is ranked like an ordinary message: `next`, priority 0.
+- `attempts` goes up when the phone rings, not when the call ends.
+- If something is approved while a parent is on the phone, it waits as a new call. If the current call fails, the two are joined again.
+- An incoming call that delivers nothing ends as `cancelled`. Its items stay in the waiting call.
+- A parent who calls in with nothing waiting can still ask about each child's latest approved note from the last 28 days.
 
 ## 4. Data
 
-Tables follow spec section 7. **Exists:** `students`, `recordings`, `notes`. **To add:** `guardians`, `school_messages`, `message_targets`, `call_jobs`, `call_items`, `call_results`, `questions`.
+Tables follow spec section 7 and are all in `src/lib/db.ts`. `questions` also has a `call_job_id`, so the report can show a question beside its call.
 
 ```mermaid
 erDiagram
@@ -110,9 +118,12 @@ erDiagram
   call_jobs ||--o{ call_items : contains
   call_jobs ||--o{ call_results : "ends with"
   guardians ||--o{ questions : asks
+  call_jobs ||--o{ questions : "asked in"
 ```
 
-- **Existing databases need a migration.** Tables are created with `CREATE TABLE IF NOT EXISTS`, so adding `guardian_id` there does nothing to a database someone already has. `db.ts` uses SQLite's `user_version` to add the column and seed the parents once.
+- **Existing databases are migrated.** `db.ts` keeps a list of steps and uses SQLite's `user_version` to run each one once. To change a table, add a step; never edit one that is merged.
+- **`transaction` can be nested.** The inner one joins the outer, so approving notes and filling the call list succeed or fail together.
+- **PINs:** `hashPin` and `matchesPin` in `db.ts` define how a PIN is stored. Counting wrong tries and locking belong to the PIN login.
 - **One waiting call per parent** is enforced by the database: a unique index on `guardian_id` for outgoing calls with status `waiting`.
 - **No duplicate items:** `call_items` is unique per call, student, kind and source.
 - **Memory is a list of dated facts**, never one text that a model rewrites. Replies are labelled "Parent said".

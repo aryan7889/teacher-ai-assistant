@@ -1,7 +1,17 @@
 export const issueTags = ["missed_test", "low_score", "homework", "attendance", "behaviour", "handwriting", "concept_gap", "participation", "other"] as const;
 export type IssueTag = (typeof issueTags)[number];
 
-export type Student = { id: number; name: string; rollNo: number; aliases: string[] };
+export type Student = {
+  id: number;
+  name: string;
+  /** 0 when it isn't known. */
+  rollNo: number;
+  aliases: string[];
+  /** Set only for a student from another class. */
+  className: string | null;
+  /** Without a parent, nobody can be called. */
+  hasParent: boolean;
+};
 
 /** One stretch of speech by one person, as Sarvam returns it. */
 export type SpokenEntry = { speaker: string; start: number; end: number; text: string };

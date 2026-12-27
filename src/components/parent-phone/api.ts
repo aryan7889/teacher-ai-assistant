@@ -1,6 +1,7 @@
-/** Every request Parent Phone makes, and the pairing it keeps in this browser. */
+/** Every request Parent Phone and the enquiry page make, and the pairing it keeps in this browser. */
 import type { AnsweredCall } from "@/lib/voice/server/session";
-import type { SpokenLine } from "@/lib/voice/server/results";
+import type { StartedEnquiry } from "@/lib/enquiries/enquiries";
+import type { SpokenLine } from "@/lib/voice/server/transcript";
 
 /** The number is kept so that only the PIN has to be typed to call in. Older pairings don't have it. */
 export type Pairing = { phoneToken: string; guardianName: string; phone?: string };
@@ -48,10 +49,12 @@ export const callIn = (phone: string, pin: string) => send<AnsweredCall & { call
 export const ringing = (token: string) => send<{ callJobId: number } | null>("calls/ringing", token, undefined, "GET");
 export const answer = (token: string, callJobId: number) => send<AnsweredCall>(`calls/${callJobId}/answer`, token);
 
+export const startEnquiry = (name: string, phone: string, language: string) => send<StartedEnquiry>("enquiry/start", null, { name, phone, language });
+
 /** `keepalive` lets it finish after the page has closed. A lost connection is tried again. */
-export async function complete(sessionToken: string, callJobId: number, transcript: SpokenLine[]) {
+export async function complete(sessionToken: string, id: number, transcript: SpokenLine[], kind: "calls" | "enquiry" = "calls") {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const response = await fetch(`/api/calls/${callJobId}/complete`, {
+    const response = await fetch(`/api/${kind}/${id}/complete`, {
       method: "POST",
       keepalive: true,
       headers: { Authorization: `Bearer ${sessionToken}`, "Content-Type": "application/json" },

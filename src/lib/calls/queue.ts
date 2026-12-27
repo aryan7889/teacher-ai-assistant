@@ -5,13 +5,13 @@
 import { all, one, run, transaction, type Row } from "../db.ts";
 import { getNote } from "../notes/store.ts";
 import { maySay, readItems } from "./items.ts";
+import { linesInUse, overIfBegunBefore } from "./lines.ts";
 import { combine, compareCalls } from "./priority.ts";
-import { goodNewsDelayMinutes, insideCallHours, MAX_ACTIVE_CALLS, maxAttempts, maxCallSeconds, RING_SECONDS } from "./settings.ts";
+import { goodNewsDelayMinutes, insideCallHours, MAX_ACTIVE_CALLS, maxAttempts, RING_SECONDS } from "./settings.ts";
 import type { CallOutcome, CallStatus, ItemKind, QueuedCall } from "./types.ts";
 
 /** Kept in the list for a day after they end, so the teacher sees how they went. */
 const SHOW_FINISHED_MS = 86_400_000;
-const HANG_UP_MARGIN_SECONDS = 30;
 
 const job = (id: number) => one("SELECT * FROM call_jobs WHERE id = ?", id);
 const waitingCall = (guardianId: number) => one("SELECT * FROM call_jobs WHERE guardian_id = ? AND direction = 'outgoing' AND status = 'waiting'", guardianId);
@@ -134,7 +134,7 @@ export function startCalls(now = new Date()): { started: number[]; reason?: "out
     releaseStale(now);
     if (!insideCallHours(now)) return { started: [], reason: "outside_hours" };
     const active = all("SELECT guardian_id FROM call_jobs WHERE status = 'in_call'");
-    const free = MAX_ACTIVE_CALLS - active.length;
+    const free = MAX_ACTIVE_CALLS - linesInUse(now);
     if (free <= 0) return { started: [], reason: "busy" };
     const started = rankedWaiting(now)
       .filter(({ row, earliestAt, items }) => items.length && (!earliestAt || earliestAt <= now.toISOString()) && !active.some((a) => a.guardian_id === row.guardian_id))
@@ -249,10 +249,9 @@ function notDelivered(row: Row, now: Date) {
 
 /** Ends calls nobody answered, and calls whose page was closed. Runs whenever the list is read, so nothing stays stuck. */
 export function releaseStale(now = new Date()) {
-  const before = (seconds: number) => new Date(now.getTime() - seconds * 1000).toISOString();
   const find = () => all(
     "SELECT * FROM call_jobs WHERE status = 'in_call' AND ((answered_at IS NULL AND started_at < ?) OR answered_at < ?)",
-    before(RING_SECONDS), before(maxCallSeconds() + HANG_UP_MARGIN_SECONDS),
+    new Date(now.getTime() - RING_SECONDS * 1000).toISOString(), overIfBegunBefore(now),
   );
   if (find().length) transaction(() => find().forEach((row) => notDelivered(row, now)));
 }

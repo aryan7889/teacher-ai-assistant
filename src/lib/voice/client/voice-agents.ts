@@ -1,5 +1,5 @@
 /** The real call, through Sarvam Voice Agents. Every started minute costs money, so it must always hang up. */
-import type { AgentSettings, Engine } from "./types.ts";
+import type { AgentSettings, Engine, EngineInput } from "./types.ts";
 
 const CONNECT_SECONDS = 15;
 
@@ -7,6 +7,7 @@ const CONNECT_SECONDS = 15;
 export type Conversation = { start(): Promise<void>; stop(): Promise<void>; waitForConnect(seconds: number): Promise<boolean>; waitForDisconnect(): Promise<void> };
 export type ConversationInput = {
   callJobId: number;
+  direction?: EngineInput["direction"];
   sessionToken: string;
   agent: AgentSettings;
   said(role: string, content: string): void;
@@ -14,12 +15,12 @@ export type ConversationInput = {
 };
 
 /** Asked for first, so that waiting for permission is not a paid minute. */
-async function askForMicrophone() {
+export async function askForMicrophone() {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   stream.getTracks().forEach((track) => track.stop());
 }
 
-async function openConversation({ callJobId, sessionToken, agent, said, agentEnded }: ConversationInput): Promise<Conversation> {
+async function openConversation({ callJobId, direction, sessionToken, agent, said, agentEnded }: ConversationInput): Promise<Conversation> {
   // Loaded only for a real call.
   const { BrowserAudioInterface, ConversationAgent, InteractionType } = await import("@sarvam/voice-agents-sdk/browser");
   return new ConversationAgent({
@@ -30,7 +31,7 @@ async function openConversation({ callJobId, sessionToken, agent, said, agentEnd
       org_id: agent.orgId,
       workspace_id: agent.workspaceId,
       app_id: agent.appId,
-      user_identifier: String(callJobId),
+      user_identifier: direction === "enquiry" ? `enquiry-${callJobId}` : String(callJobId), // The two are numbered separately.
       user_identifier_type: "custom",
       interaction_type: InteractionType.CALL,
       input_sample_rate: 16000,

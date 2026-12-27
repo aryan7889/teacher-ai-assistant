@@ -13,4 +13,4 @@ export const navLinks = [
   { label: "About", id: "about" },
 ] as const;
 
-export const routes = { signIn: "/sign-in", getStarted: "/get-started", home: "/home", classroom: "/classroom", students: "/students", calls: "/calls", messages: "/messages", report: "/report", student: (id: number) => `/students/${id}`, notes: (id: number) => `/notes/${id}` } as const;
+export const routes = { signIn: "/sign-in", getStarted: "/get-started", home: "/home", classroom: "/classroom", students: "/students", calls: "/calls", messages: "/messages", report: "/report", setup: "/setup", enquiry: "/enquiry", student: (id: number) => `/students/${id}`, notes: (id: number) => `/notes/${id}` } as const;

@@ -8,8 +8,8 @@ import * as practice from "../../notes/practice.ts";
 import { SAFETY_LIMIT } from "../../notes/rules.ts";
 import * as sarvam from "../../notes/sarvam.ts";
 import { realCalls } from "./session.ts";
+import { inTime, promisedQuestions, saidByAssistant, type SpokenLine } from "./transcript.ts";
 
-export type SpokenLine = { role: string; content: string };
 export type CallReading = {
   rightPerson: number;
   delivered: number;
@@ -23,20 +23,10 @@ type Child = { id: number; name: string };
 
 const SURE = 0.7;
 const TEACHER_LIMIT = 0.5;
-/** Shorter than the time after which an unfinished call is released, so a slow reply can't lose the result. */
-const READING_MS = 20_000;
 
 const nothingHeard: Omit<CallOutcome, "transcript"> = {
   delivered: false, needsTeacher: false, reason: null, replyType: "unclear", summary: "The call ended before the parent spoke.", questions: [],
 };
-
-/** What the agent is told to say when it doesn't know. If the model then lists no question, the parent's words are kept. */
-function promisedQuestions(lines: SpokenLine[]) {
-  return lines.flatMap(({ role, content }, i) => {
-    if (role !== "bot" || !/\bquestion\b.*\bteacher\b/i.test(content)) return [];
-    return lines.slice(0, i).findLast((line) => line.role !== "bot")?.content ?? [];
-  });
-}
 
 /** Whose child a question is about. Null when it could be either. */
 function childIn(text: string, children: Child[]) {
@@ -45,11 +35,8 @@ function childIn(text: string, children: Child[]) {
   return named.length === 1 ? named[0].id : null;
 }
 
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
-
 /** The model sometimes lists what the assistant asked, or something that isn't a question. */
-const askedByPerson = (question: string, lines: SpokenLine[]) =>
-  /[?？]/.test(question) && !lines.some((line) => line.role === "bot" && plain(line.content).includes(plain(question)));
+const askedByPerson = (question: string, lines: SpokenLine[]) => /[?？]/.test(question) && !saidByAssistant(question, lines);
 
 /** Plain rules, so the same reading always gives the same result. */
 export function decide(reading: CallReading, lines: SpokenLine[], children: Child[]): Omit<CallOutcome, "transcript"> {
@@ -57,7 +44,7 @@ export function decide(reading: CallReading, lines: SpokenLine[], children: Chil
   const delivered = rightPerson && reading.delivered >= SURE;
   const listed = reading.questions.filter((question) => askedByPerson(question, lines));
   // Somebody else's questions are not the parent's.
-  const asked = !rightPerson ? [] : listed.length ? listed : [...new Set(promisedQuestions(lines))];
+  const asked = !rightPerson ? [] : listed.length ? listed : promisedQuestions(lines, "teacher");
   const reasons = [
     reading.safety >= SAFETY_LIMIT && "Danger, illness or harm may have been mentioned. Please call personally.",
     reading.reply === "upset" && "The person on the phone was upset.",
@@ -81,19 +68,11 @@ async function readCall(callJobId: number, lines: SpokenLine[]) {
   const children = all("SELECT id, name FROM students WHERE guardian_id = ?", call.id).map((row) => ({ id: Number(row.id), name: String(row.name) }));
   const incoming = call.direction === "incoming";
   const service = realCalls() ? sarvam : practice;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooSlow = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("Reading the call took too long")), READING_MS);
-  });
-  try {
-    const read = await Promise.race([service.readCall(lines, String(call.name), getBrief(callJobId), incoming), tooSlow]);
-    // The PIN has already shown who is calling. With nothing waiting for them, there was nothing to deliver.
-    if (incoming) read.rightPerson = 1;
-    if (incoming && !call.has_items) read.delivered = 1;
-    return decide(read, lines, children);
-  } finally {
-    clearTimeout(timer);
-  }
+  const read = await inTime(service.readCall(lines, String(call.name), getBrief(callJobId), incoming));
+  // The PIN has already shown who is calling. With nothing waiting for them, there was nothing to deliver.
+  if (incoming) read.rightPerson = 1;
+  if (incoming && !call.has_items) read.delivered = 1;
+  return decide(read, lines, children);
 }
 
 const reading = new Set<number>();

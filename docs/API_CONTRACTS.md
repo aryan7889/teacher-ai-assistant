@@ -21,9 +21,10 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | **Teacher** | HTTP Basic with `TEACHER_PASSWORD`. Optional only in practice mode | 401 wrong password, 403 request from another site, 503 no password set while practice mode is off |
 | **Parent** | `Authorization: Bearer <sessionToken>`. A token works for one call only. The database stores only its hash | 401 missing, wrong or expired token |
 | **Paired phone** | `Authorization: Bearer <phoneToken>`, from [`POST /api/parent/pair`](#post-apiparentpair). Says which parent it is | 401 missing, wrong or expired token, or the PIN was changed |
+| **Enquiry** | `Authorization: Bearer <sessionToken>` from [`POST /api/enquiry/start`](#post-apienquirystart). Works for that one enquiry only, never for a parent's call | 401 missing, wrong or expired token |
 | **Public** | No check beforehand | As listed |
 
-`src/proxy.ts` lets `/api/parent/*`, `/api/calls/*` and `/api/sarvam/*` past the teacher password, so **each route there must check its own token or PIN first**. Requests from other sites are still refused.
+`src/proxy.ts` lets `/api/parent/*`, `/api/calls/*`, `/api/sarvam/*` and `/api/enquiry/*` past the teacher password, so **each route there must check its own token or PIN first**. Only `enquiry/start` has neither, so it has daily limits. Teacher routes about enquiries belong under `/api/enquiries/`, which needs the password. Requests from other sites are still refused.
 
 ## 2. Summary
 
@@ -45,12 +46,17 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Built | aryan7889 | School message |
+| [`GET`, `PUT /api/institute`](#get-apiinstitute) | Teacher | Built | aryan7889 | Institute details |
+| [`POST /api/institute/approve`](#post-apiinstituteapprove) | Teacher | Built | aryan7889 | Institute details |
 | [`POST /api/parent/pair`](#post-apiparentpair) | Public | Built, not in the spec | shresthachawla13 | Parent Phone |
 | [`GET /api/calls/ringing`](#get-apicallsringing) | Paired phone | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Paired phone | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/parent/login`](#post-apiparentlogin) | Public | Built | aryan7889 | Parent Phone |
-| [`/api/sarvam/...`](#apisarvam) | Parent | Built | shresthachawla13 | Voice Agents package |
+| [`POST /api/enquiry/start`](#post-apienquirystart) | Public | Built | aryan7889 | Enquiry page |
+| [`POST /api/enquiry/{id}/complete`](#post-apienquiryidcomplete) | Enquiry | Built | aryan7889 | Enquiry page |
+| [`POST /api/enquiries/{id}/handled`](#post-apienquiriesidhandled) | Teacher | Built | aryan7889 | Report |
+| [`/api/sarvam/...`](#apisarvam) | Parent, Enquiry | Built | shresthachawla13 | Voice Agents package |
 | [`GET /api/report`](#get-apireport) | Teacher | Built | aryan7889 | Report, Home |
 | [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Built | aryan7889 | Report |
 
@@ -166,7 +172,22 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 ### POST /api/messages/dictate
 - **Request:** raw audio as the body, with the same types as `POST /api/recordings`. At most 30 seconds, which is Dictate's limit.
 - **Response:** `{ text: string }`. The teacher can edit it. Nothing is saved.
+- `?for=institute` only changes the sample sentence that practice mode returns.
 - **Errors:** 400 empty, 413 too long, 415, 422 no speech heard, 502 Sarvam failed.
+
+### GET /api/institute
+- **Response:** `Institute`, as in `src/lib/institute/types.ts`: `{ draft, approved, approvedAt, waiting }`. `draft` and `approved` are `InstituteDetails` or null. `waiting` means that the draft differs from the approved text.
+
+### PUT /api/institute
+- Saves a draft. The approved text stays in use.
+- **Request:** `InstituteDetails`: `{ kind: "school" | "coaching", name, timings, courses, fees, scholarships, admission, neverSay }`, all text. A missing box counts as empty.
+- **Response:** `Institute`. Line breaks become one line, with a semicolon where needed.
+- **Errors:** 400 for more than 300 characters in a box, more than 250 words in total, or a missing required box: `name`, and for coaching also `courses` and `fees`. Text is never shortened.
+
+### POST /api/institute/approve
+- **Request:** the `InstituteDetails` that the owner has just read.
+- **Response:** `Institute`. Safe to repeat.
+- **Errors:** 400 if it isn't valid or names a student. 409 if the saved draft is a different text, or nothing is saved.
 
 ### GET /api/report
 - **Response:**
@@ -217,9 +238,10 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
   type AgentSettings = {
     orgId: string; workspaceId: string; appId: string;
     language: "English" | "Hindi";
-    variables: { guardian_name: string; call_brief: string };
+    variables: { guardian_name: string; call_brief: string; institute_name: string; institute_info: string };
   };
   ```
+- `institute_name` and `institute_info` hold only approved institute details. Until some are approved they are `your institute` and `No institute details have been approved.` Both agents in the Sarvam dashboard need all four variables.
 - **Errors:** 401, 404 if it is not this parent's call, 409 if it is no longer ringing or was already answered, 503 if practice mode is off and the agent ids are missing. The phone then keeps ringing.
 
 ### POST /api/calls/{id}/complete
@@ -236,9 +258,28 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 - If their phone is ringing, this call takes its place and that try is not counted.
 - **Errors:** 409 while they are talking on a call we made. 429 after `MAX_INCOMING_PER_DAY` real calls. 503 when four calls are going on, or the agent isn't set up. 401 with one identical message for a wrong number and a wrong PIN. Locked for 15 minutes after five wrong tries.
 
+### POST /api/enquiry/start
+- For people who are not parents yet. There is no PIN, and no student or parent data is ever read for it.
+- **Request:** `{ name: string; phone: string; language: "en-IN" | "hi-IN" }`. The name is letters only, at most 40 characters, because it reaches the agent.
+- **Response:** `{ enquiryId: number; sessionToken; engine; maxSeconds; agent }`, the last four as in [`answer`](#post-apicallsidanswer). `call_brief` is always `New enquiry. No student information.` The agent is `SARVAM_ENQUIRY_APP_ID`.
+- **Errors:** 400 for a name, number or language that isn't valid. 409 unless a coaching centre's details are approved. 429 after `MAX_ENQUIRIES_PER_DAY` in 24 hours, or 2 from one number, with the same message for both. 503 when four calls are going on, counting parents, or the agent isn't set up.
+- A parent's number is treated like any other, and nothing says that it is known.
+
+### POST /api/enquiry/{id}/complete
+- **Request:** as in [`calls/{id}/complete`](#post-apicallsidcomplete), with the same size limits.
+- **Response:** `204`, once the conversation is saved. The enquiry becomes `new`, or `missed` if nobody spoke. It is read after the reply, which adds the summary, course, unanswered questions and warning. If that fails, the conversation stays, with a warning to read it.
+- **Errors:** 400, 401 without a valid token or when the enquiry has already ended. An enquiry that never completes becomes `missed` after `MAX_CALL_SECONDS` and 30 seconds.
+
+### POST /api/enquiries/{id}/handled
+- Under `enquiries`, **not** `enquiry`, because everything under `/api/enquiry/` skips the teacher password.
+- **Request:** `{ handled: boolean }`. `false` takes it back.
+- **Response:** `{}`.
+- **Errors:** 400, 401 without the teacher password, 404 when there is no such enquiry or they are still talking.
+- The report reads the list itself, from `listToCallBack()` in `src/lib/enquiries/enquiries.ts`: warnings first, then unanswered questions, then newest. Home shows how many there are.
+
 ### /api/sarvam/...
 - The guarded proxy for the Voice Agents package (spec 9.1). It allows only the one request that gets the signed call address, and only with a valid session token.
-- **Request, sent by the package:** `GET /api/sarvam/orgs/{org}/workspaces/{workspace}/apps/{app}/url?interaction_type=call`. The three ids must be ours.
+- **Request, sent by the package:** `GET /api/sarvam/orgs/{org}/workspaces/{workspace}/apps/{app}/url?interaction_type=call`. The three ids must be ours, and the app must be the one for this kind of call: an enquiry can't reach the agents for parents, nor the other way round.
 - **Passed on to:** the same path under `https://apps.sarvam.ai/api/app-runtime/`, with the key in an `X-API-Key` header.
 - **Response:** `{ url, reference_id }` only. The browser then connects straight to `url`, so call audio does not pass through our server.
 - **Errors:** 401 without a valid token or once the call has ended. 404 for any other path, and in practice mode. 429 after 3 addresses for one call. 503 without `SARVAM_VOICE_API_KEY`. Sarvam's own errors keep their status, but not their text.

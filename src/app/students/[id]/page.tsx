@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Conversation } from "@/components/calls/conversation";
 import { AppHeader } from "@/components/notes/app-header";
 import { replyLabels } from "@/lib/calls/labels";
 import { day, tagLabel } from "@/lib/notes/labels";
@@ -77,19 +78,7 @@ function Call({ call }: { call: CallEntry }) {
       {call.questions.map((q, i) => (
         <p key={i} className="mt-2 text-lg"><strong className="font-semibold">Asked:</strong> “{q.text}” {q.answer ? <>You answered: “{q.answer}”</> : <span className="font-semibold text-[#9c3522]">Not answered yet</span>}</p>
       ))}
-      {call.conversation.length > 0 && (
-        <details className="mt-2">
-          <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold text-blazer">Read the conversation</summary>
-          <dl className="mt-1 grid gap-3 rounded-3xl bg-white p-5 shadow-card">
-            {call.conversation.map((line, i) => (
-              <div key={i}>
-                <dt className="font-semibold">{line.parent ? "On the phone" : "Assistant"}</dt>
-                <dd className="leading-relaxed">{line.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
+      <Conversation caller="On the phone" lines={call.conversation.map(({ parent, text }) => ({ assistant: !parent, text }))} />
     </>
   );
 }

@@ -13,7 +13,7 @@ import { dataFolder } from "./notes/config.ts";
 
 export type Row = Record<string, SQLInputValue>;
 
-const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher];
+const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables];
 
 // Next reloads modules while developing. The connection survives that, but new migrations must still run on it.
 const shared = globalThis as { afterBellDb?: DatabaseSync };
@@ -188,4 +188,20 @@ function otherClasses(db: DatabaseSync) {
 /** 4. When the teacher dealt with something personally, so it stops counting as "needs you". */
 function handledByTeacher(db: DatabaseSync) {
   db.exec("ALTER TABLE notes ADD COLUMN handled_at TEXT; ALTER TABLE call_jobs ADD COLUMN handled_at TEXT");
+}
+
+/** 5. What the assistant may say about the institute, and calls from people who are not parents yet. */
+function instituteTables(db: DatabaseSync) {
+  db.exec(`
+    -- One row only: this app serves one institute. draft and approved are JSON, see InstituteDetails.
+    CREATE TABLE institute (
+      id INTEGER PRIMARY KEY CHECK (id = 1), draft TEXT NOT NULL, approved TEXT, updated_at TEXT NOT NULL, approved_at TEXT);
+
+    -- Apart from call_jobs, because every row there belongs to a parent.
+    CREATE TABLE enquiries (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, language TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'talking' CHECK (status IN ('talking', 'new', 'missed')), session_token_hash TEXT UNIQUE,
+      transcript TEXT, summary TEXT, course TEXT, questions TEXT NOT NULL DEFAULT '[]', warning TEXT,
+      created_at TEXT NOT NULL, handled_at TEXT);
+  `);
 }

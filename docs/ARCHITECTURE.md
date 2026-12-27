@@ -63,6 +63,8 @@ Arrows in the code go one way: screens → routes → `src/lib` → `db.ts`.
 | `src/lib/notes/` | Recording to approved notes | Know about calls, beyond `queueNotes` |
 | `src/lib/calls/` | Priority, one waiting call per parent, brief, call status | Use the network |
 | `src/lib/messages/` | School messages | Queue anything before approval |
+| `src/lib/institute/` | Institute details: draft, approval, and the approved text | Give out a draft |
+| `src/lib/enquiries/` | Calls from people who are not parents yet: form, limits, token, saved conversation, warnings, whom to call back | Read students, parents, notes or their questions |
 | `src/lib/voice/client/` | `startCall` and its engines, in the browser | See the Sarvam key |
 | `src/lib/voice/server/` | Sessions, PIN, reading the result of a call | Change call status except through `finishCall` |
 | `src/lib/report/` | Report and parent questions | Change call status |
@@ -76,6 +78,7 @@ Arrows in the code go one way: screens → routes → `src/lib` → `db.ts`.
 | `queueMessage(messageId)` | aryan7889 | Message approval | Same promise |
 | `queueAnswer(questionId)` | aryan7889 | `questions/{id}/answer` | Same promise |
 | `getBrief(callJobId)` | aryan7889 | `answer`, `login` | Approved items only, that parent's children only, under 150 words, from a template |
+| `getInstituteInfo()`, `instituteVariables()` | aryan7889 | `answer`, `login` | The approved institute details only, at most 250 words, from a template |
 | `ringingCall(guardianId)` | aryan7889 | `ringing` | The ringing call's id, or null |
 | `markAnswered(callJobId, tokenHash)` | aryan7889 | `answer` | True for only one caller, even if two phones answer together |
 | `openIncomingCall(guardianId, tokenHash)` | aryan7889 | `login` | Creates the incoming call and its items |
@@ -121,6 +124,8 @@ erDiagram
   call_jobs ||--o{ questions : "asked in"
 ```
 
+- **`institute` has one row**, with a draft and an approved copy. Calls may only use the approved one, through `getInstituteInfo`.
+- **`enquiries` is for callers who are not parents yet.** It is apart from `call_jobs`, where every row belongs to a parent.
 - **Existing databases are migrated.** `db.ts` keeps a list of steps and uses SQLite's `user_version` to run each one once. To change a table, add a step; never edit one that is merged.
 - **`transaction` can be nested.** The inner one joins the outer, so approving notes and filling the call list succeed or fail together.
 - **PINs:** `hashPin` and `matchesPin` in `db.ts` define how a PIN is stored. Counting wrong tries and locking belong to the PIN login.
@@ -151,6 +156,10 @@ stateDiagram-v2
 | Rule (spec 3) | Enforced in | Owner |
 | --- | --- | --- |
 | Nothing leaves without approval | `queueNotes` and `queueMessage` reject anything not approved | aryan7889 |
+| Institute details are used only after approval | `getInstituteInfo` reads the approved copy only. `approve` needs the exact text the owner read | aryan7889 |
+| An enquiry gets no student data | `src/lib/enquiries/` never loads any, so there is nothing to leak. Its token opens only the enquiry agent | aryan7889 |
+| Public calls can't use up the credits | `startEnquiry`: daily limits, time limit, and four lines shared with parents through `linesInUse` | aryan7889 |
+| A person sees what the assistant couldn't settle | `decideEnquiry`: warnings for harm, a promise that isn't in the approved details, or an upset caller. A failed reading is a warning too | aryan7889 |
 | Only their own child | `rules.ts` for notes, `getBrief` for calls | aryan7889 |
 | Says it is an AI assistant | Agent greeting | shresthachawla13 |
 | Confirms the parent first | Agent instructions, then `right_person` in `results.ts` | shresthachawla13 |

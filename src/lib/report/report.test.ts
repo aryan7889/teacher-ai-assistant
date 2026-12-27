@@ -135,7 +135,7 @@ test("nothing is promised to a parent who has no child in the class any more", (
 });
 
 test("a practice parent asks about a fee once, and not again in the call with the answer", () => {
-  const said = (brief: string) => mockScript({ guardian_name: "Farah Khan", call_brief: brief }).some(([role, text]) => role === "user" && text.endsWith("?"));
+  const said = (brief: string) => mockScript({ guardian_name: "Farah Khan", call_brief: brief, institute_name: "", institute_info: "" }).some(([role, text]) => role === "user" && text.endsWith("?"));
   assert.equal(said("Parent: Farah Khan.\nSchool message for Kabir Khan: The fee is pending."), true);
   assert.equal(said("Parent: Farah Khan.\nSchool message for Kabir Khan: Sports day is on Friday."), false);
   assert.equal(said("Parent: Farah Khan.\nAnswer to the question “Can I pay the fee online?”: Yes.\nSchool message for Kabir Khan: The fee is due."), false);

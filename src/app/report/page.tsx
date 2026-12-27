@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { EnquiryList } from "@/components/enquiry/enquiry-list";
 import { NeedsYouList } from "@/components/home/needs-you";
 import { AppHeader } from "@/components/notes/app-header";
 import { replyLabels } from "@/lib/calls/labels";
+import { listEnquiries, listToCallBack, openInstitute } from "@/lib/enquiries/enquiries";
 import { getReport, REPORT_DAYS } from "@/lib/report/report";
 import { routes } from "@/lib/site";
 
@@ -32,6 +34,7 @@ export default async function ReportPage() {
         </dl>
 
         <NeedsYouList items={needsYou} />
+        {(openInstitute() !== null || listEnquiries().length > 0) && <EnquiryList items={listToCallBack()} />}
 
         <section className="mt-12">
           <h2 className="text-2xl font-semibold tracking-tight">What parents said</h2>

@@ -1,23 +1,23 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
-import { practiceMode } from "@/lib/notes/config";
+import { NextResponse, type NextRequest } from "next/server.js";
+import { practiceMode } from "./lib/notes/config.ts";
 
-export const config = { matcher: ["/api/:path*", "/calls/:path*", "/classroom/:path*", "/home/:path*", "/messages/:path*", "/notes/:path*", "/report/:path*", "/students/:path*"] };
+export const config = { matcher: ["/api/:path*", "/calls/:path*", "/classroom/:path*", "/home/:path*", "/messages/:path*", "/notes/:path*", "/report/:path*", "/setup/:path*", "/students/:path*"] };
 
 const same = (a: string, b: string) => {
   const hash = (text: string) => createHash("sha256").update(text).digest();
   return timingSafeEqual(hash(a), hash(b));
 };
 
-/** Parents don't have the teacher password. Every route below checks a PIN, a phone token or a call token itself. */
-const forParents = /^\/api\/(parent|calls|sarvam)\//;
+/** Callers don't have the teacher password. Every route below checks a PIN, a phone token or a call token itself, or has a daily limit. */
+const forCallers = /^\/api\/(parent|calls|sarvam|enquiry)\//;
 
 /** Student notes sit behind one teacher password. It is optional only in practice mode on your own computer. */
 export function proxy(request: NextRequest) {
   const site = request.headers.get("sec-fetch-site");
   if (request.method !== "GET" && site && site !== "same-origin") return new NextResponse("Not allowed", { status: 403 });
 
-  if (forParents.test(request.nextUrl.pathname)) return NextResponse.next();
+  if (forCallers.test(request.nextUrl.pathname)) return NextResponse.next();
 
   const password = process.env.TEACHER_PASSWORD?.trim();
   if (!password) {

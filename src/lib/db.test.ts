@@ -62,6 +62,19 @@ test("an older database keeps its notes and gains parents", () => {
   assert.equal(parentOf("Kabir Khan")!.name, "Farah Khan");
 });
 
+test("a database from before institute details keeps its data and gains the tables", () => {
+  const call = addCall(4);
+  db.run("DROP TABLE institute");
+  db.run("DROP TABLE enquiries");
+  db.run("PRAGMA user_version = 4");
+  close();
+  assert.equal(count("institute"), 0);
+  assert.equal(count("enquiries"), 0);
+  assert.equal(db.one("SELECT id FROM call_jobs")!.id, call);
+  assert.equal(count("students"), 8);
+  assert.throws(() => db.run("INSERT INTO institute (id, draft, updated_at) VALUES (2, '{}', 'now')"), /CHECK/);
+});
+
 test("opening again changes nothing", () => {
   const before = db.all("SELECT * FROM guardians");
   close();

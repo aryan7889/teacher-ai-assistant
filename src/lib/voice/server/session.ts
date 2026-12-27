@@ -2,13 +2,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getBrief } from "../../calls/brief.ts";
 import { languages, type Language } from "../../calls/parents.ts";
-import { markAnswered, ringingCall } from "../../calls/queue.ts";
-import { maxCallSeconds } from "../../calls/settings.ts";
-import { one } from "../../db.ts";
+import { isTalking, markAnswered, openIncomingCall, releaseStale, ringingCall } from "../../calls/queue.ts";
+import { MAX_LINES, maxCallSeconds, maxIncomingPerDay } from "../../calls/settings.ts";
+import type { CallDirection } from "../../calls/types.ts";
+import { one, transaction, type Row } from "../../db.ts";
 import { practiceMode } from "../../notes/config.ts";
 import type { AgentSettings, CallEngine } from "../client/types.ts";
 
-export type AnsweredCall = { sessionToken: string; engine: CallEngine; maxSeconds: number; agent: AgentSettings };
+export type AnsweredCall = { sessionToken: string; direction: CallDirection; engine: CallEngine; maxSeconds: number; agent: AgentSettings };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const setting = (name: string) => process.env[name]?.trim() ?? "";
@@ -20,11 +21,22 @@ export const bearer = (request: Request) => request.headers.get("authorization")
  */
 export const realCalls = () => !practiceMode() || (process.env.REAL_CALLS?.trim().toLowerCase() === "true" && process.env.NODE_ENV !== "production");
 
-/** Null when a setting is missing. */
-export function agentIds() {
-  const ids = { orgId: setting("SARVAM_ORG_ID"), workspaceId: setting("SARVAM_WORKSPACE_ID"), appId: setting("SARVAM_OUTBOUND_APP_ID") };
+/** One agent calls parents, the other answers them. Null when a setting is missing. */
+export function agentIds(direction: CallDirection) {
+  const appId = setting(direction === "incoming" ? "SARVAM_INBOUND_APP_ID" : "SARVAM_OUTBOUND_APP_ID");
+  const ids = { orgId: setting("SARVAM_ORG_ID"), workspaceId: setting("SARVAM_WORKSPACE_ID"), appId };
   return Object.values(ids).every(Boolean) ? ids : null;
 }
+
+const idsFor = (direction: CallDirection) => (realCalls() ? agentIds(direction) : { orgId: "", workspaceId: "", appId: "" });
+const newToken = () => randomBytes(32).toString("base64url");
+const answered = (sessionToken: string, direction: CallDirection, ids: { orgId: string; workspaceId: string; appId: string }, parent: Row, brief: string): AnsweredCall => ({
+  sessionToken,
+  direction,
+  engine: realCalls() ? "voice_agents" : "mock",
+  maxSeconds: maxCallSeconds(),
+  agent: { ...ids, language: languages[parent.language as Language], variables: { guardian_name: String(parent.name), call_brief: brief } },
+});
 
 /**
  * missing: not this parent's call. over: it stopped ringing or another phone took it.
@@ -34,18 +46,33 @@ export function answerCall(callJobId: number, guardianId: number, now = new Date
   const parent = one("SELECT g.* FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id WHERE j.id = ? AND g.id = ?", callJobId, guardianId);
   if (!parent) return "missing";
   if (ringingCall(guardianId, now) !== callJobId) return "over";
-  const ids = realCalls() ? agentIds() : { orgId: "", workspaceId: "", appId: "" };
+  const ids = idsFor("outgoing");
   if (!ids) return "unready";
 
-  const variables = { guardian_name: String(parent.name), call_brief: getBrief(callJobId, now) };
-  const sessionToken = randomBytes(32).toString("base64url");
+  const brief = getBrief(callJobId, now);
+  const sessionToken = newToken();
   if (!markAnswered(callJobId, hashToken(sessionToken), now)) return "over";
-  return {
-    sessionToken,
-    engine: realCalls() ? "voice_agents" : "mock",
-    maxSeconds: maxCallSeconds(),
-    agent: { ...ids, language: languages[parent.language as Language], variables },
-  };
+  return answered(sessionToken, "outgoing", ids, parent, brief);
+}
+
+/** Starts a call from a parent whose PIN has just been checked. */
+export function callIn(guardianId: number, now = new Date()): (AnsweredCall & { callJobId: number }) | "talking" | "busy" | "too_many" | "unready" {
+  const ids = idsFor("incoming");
+  if (!ids) return "unready";
+  return transaction(() => {
+    releaseStale(now);
+    if (isTalking(guardianId)) return "talking";
+    // Their own unfinished call ends when this one starts, so it takes no line.
+    const lines = Number(one("SELECT count(*) AS n FROM call_jobs WHERE status = 'in_call' AND guardian_id <> ?", guardianId)!.n);
+    if (lines >= MAX_LINES) return "busy";
+    const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
+    const calls = Number(one("SELECT count(*) AS n FROM call_jobs WHERE guardian_id = ? AND direction = 'incoming' AND started_at > ?", guardianId, dayAgo)!.n);
+    if (realCalls() && calls >= maxIncomingPerDay()) return "too_many";
+    const sessionToken = newToken();
+    const callJobId = openIncomingCall(guardianId, hashToken(sessionToken), now);
+    const parent = one("SELECT * FROM guardians WHERE id = ?", guardianId)!;
+    return { callJobId, ...answered(sessionToken, "incoming", ids, parent, getBrief(callJobId, now)) };
+  });
 }
 
 /** The call this token belongs to, while it is still going on. */

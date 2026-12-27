@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 133 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, student timeline, report, answering parents, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
+Built and passing 144 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, student timeline, report, answering parents, parents calling in, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
 
 ### Cut from the start
 
@@ -209,7 +209,7 @@ From spec 12. "Passes" means an automated test passes in practice mode.
 | Approve twice | No duplicate calls | aryan7889 | Passes |
 | Fee message and feedback for Kabir | One call, two items | aryan7889 | Passes |
 | Call rings out, or the page closes | Goes back to waiting, then "not reached" after 3 tries | aryan7889 | Passes. Added by us |
-| Kabir's parent calls first | Delivered items leave the list | shresthachawla13 | Open |
+| Kabir's parent calls first | Delivered items leave the list | aryan7889 | Passes |
 | "I already paid" | Teacher is told | shresthachawla13 | Passes |
 | Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Not delivered: passes. Nothing shared: test with the real agent |
 | Parent asks something unknown | Question saved, no guess | shresthachawla13 | Saved: passes. No guess: test with the real agent |
@@ -275,7 +275,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | `dictate` | aryan7889 | IN REVIEW | None | Spoken message becomes text |
 | School messages, API and screen | aryan7889 | IN REVIEW | Call list, `dictate` | Kabir: one call, two items |
 | Home | aryan7889 | IN REVIEW | None | Correct "need you" number |
-| PIN login and incoming calls | shresthachawla13 | NOT STARTED | Phase 3 | Lock works, items leave the list |
+| PIN login and incoming calls | aryan7889, taken over Dec 27 | IN REVIEW, practice calls. Real calls need the inbound agent and `SARVAM_INBOUND_APP_ID` | Phase 3 | Lock works, items leave the list |
 | Questions and teacher answers | aryan7889, taken over Dec 27 | IN REVIEW | Phase 3 | Answer joins the next call |
 | Translation preview, if time | shresthachawla13 | NOT STARTED | D6 | Hindi preview shown |
 | **Phase 5** | | | | |

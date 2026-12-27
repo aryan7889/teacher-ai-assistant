@@ -50,7 +50,7 @@ test("a parent moves from waiting to reached, and their reply is shown", () => {
   const id = call(1, heard);
   assert.deepEqual(counts(3), [1, 0, 0]);
   const { replies, needsYou } = getReport(at(3));
-  assert.deepEqual(replies, [{ callId: id, guardianName: "Meera Nair", students: ["Dev Nair", "Sara Nair"], readOn: DEV, summary: "Will pay on Monday.", replyType: "agreed", at: at(2).toISOString() }]);
+  assert.deepEqual(replies, [{ callId: id, guardianName: "Meera Nair", incoming: false, students: ["Dev Nair", "Sara Nair"], readOn: DEV, summary: "Will pay on Monday.", replyType: "agreed", at: at(2).toISOString() }]);
   assert.deepEqual(needsYou, []);
 });
 

@@ -77,15 +77,20 @@ export function decide(reading: CallReading, lines: SpokenLine[], children: Chil
 }
 
 async function readCall(callJobId: number, lines: SpokenLine[]) {
-  const call = one("SELECT g.id, g.name FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id WHERE j.id = ?", callJobId)!;
+  const call = one("SELECT g.id, g.name, j.direction, EXISTS (SELECT 1 FROM call_items i WHERE i.call_job_id = j.id) AS has_items FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id WHERE j.id = ?", callJobId)!;
   const children = all("SELECT id, name FROM students WHERE guardian_id = ?", call.id).map((row) => ({ id: Number(row.id), name: String(row.name) }));
+  const incoming = call.direction === "incoming";
   const service = realCalls() ? sarvam : practice;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooSlow = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("Reading the call took too long")), READING_MS);
   });
   try {
-    return decide(await Promise.race([service.readCall(lines, String(call.name), getBrief(callJobId)), tooSlow]), lines, children);
+    const read = await Promise.race([service.readCall(lines, String(call.name), getBrief(callJobId), incoming), tooSlow]);
+    // The PIN has already shown who is calling. With nothing waiting for them, there was nothing to deliver.
+    if (incoming) read.rightPerson = 1;
+    if (incoming && !call.has_items) read.delivered = 1;
+    return decide(read, lines, children);
   } finally {
     clearTimeout(timer);
   }

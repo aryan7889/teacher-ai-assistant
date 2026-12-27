@@ -162,10 +162,21 @@ export function markAnswered(callJobId: number, tokenHash: string, now = new Dat
   ).changes === 1;
 }
 
+/** True while this parent is talking on a call we made. */
+export const isTalking = (guardianId: number) =>
+  one("SELECT id FROM call_jobs WHERE guardian_id = ? AND direction = 'outgoing' AND status = 'in_call' AND answered_at IS NOT NULL", guardianId) !== undefined;
+
 /** A parent who calls in hears whatever is waiting for them. Any earlier unfinished call of theirs ends. */
 export function openIncomingCall(guardianId: number, tokenHash: string, now = new Date()) {
   return transaction(() => {
     run("UPDATE call_jobs SET status = 'cancelled' WHERE guardian_id = ? AND direction = 'incoming' AND status = 'in_call'", guardianId);
+    // Their phone was ringing, so this call takes its place, and that try doesn't count.
+    const ringing = one("SELECT * FROM call_jobs WHERE guardian_id = ? AND direction = 'outgoing' AND status = 'in_call' AND answered_at IS NULL", guardianId);
+    if (ringing) {
+      const attempts = Number(ringing.attempts) - 1;
+      run("UPDATE call_jobs SET attempts = ? WHERE id = ?", attempts, ringing.id);
+      notDelivered({ ...ringing, attempts }, now);
+    }
     const waiting = waitingCall(guardianId);
     const at = now.toISOString();
     const id = Number(run(

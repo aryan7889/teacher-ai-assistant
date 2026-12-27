@@ -1,4 +1,6 @@
 /** Gets the address for one real call. The key is added here and never reaches the browser. */
+import type { CallDirection } from "../../calls/types.ts";
+import { one } from "../../db.ts";
 import { agentIds, realCalls, sessionCall } from "./session.ts";
 
 const UPSTREAM = "https://apps.sarvam.ai/api/app-runtime/";
@@ -10,8 +12,9 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
 
 /** Passes on the one request the voice package makes, for a call that is going on, to our own agent. */
 export async function signedAddress(token: string, path: string, query: URLSearchParams): Promise<Response> {
-  if (sessionCall(token) === null) return refuse("This call has ended.", 401);
-  const ids = realCalls() ? agentIds() : null;
+  const callJobId = sessionCall(token);
+  if (callJobId === null) return refuse("This call has ended.", 401);
+  const ids = realCalls() ? agentIds(one("SELECT direction FROM call_jobs WHERE id = ?", callJobId)!.direction as CallDirection) : null;
   const ours = ids && `orgs/${ids.orgId}/workspaces/${ids.workspaceId}/apps/${ids.appId}/url`;
   if (!ours || path !== ours || query.get("interaction_type") !== "call") return refuse("Only the address of this call can be asked for.", 404);
   const key = process.env.SARVAM_VOICE_API_KEY?.trim();

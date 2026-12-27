@@ -50,11 +50,11 @@ export async function dictate(_audio?: Uint8Array, _type?: string, _names?: stri
 }
 
 /** Judges a practice call by a few key words. */
-export async function readCall(lines: SpokenLine[], guardianName: string): Promise<CallReading> {
+export async function readCall(lines: SpokenLine[], guardianName: string, _brief?: string, incoming = false): Promise<CallReading> {
   await pause();
   const parent = lines.filter((line) => line.role !== "bot").map((line) => line.content);
   const said = (words: RegExp) => parent.some((text) => words.test(text));
-  const rightPerson = said(/^(yes|speaking)\b/i) && !said(/wrong number|not (here|home|the parent|(his|her) (mother|father|parent))/i);
+  const rightPerson = incoming || (said(/^(yes|speaking)\b/i) && !said(/wrong number|not (here|home|the parent|(his|her) (mother|father|parent))/i));
   const questions = rightPerson ? parent.filter((text) => text.endsWith("?")) : [];
   const reply = said(/angry|unfair|upset/i) ? "upset" : said(/already (paid|done|did)/i) ? "already_done" : questions.length ? "asked_question" : rightPerson && said(/\bwe will\b/i) ? "agreed" : "unclear";
   return {

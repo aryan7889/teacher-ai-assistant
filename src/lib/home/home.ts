@@ -34,7 +34,7 @@ export function listNeedsYou(): NeedsYou[] {
     readOn: null, reason: note.summary, questions: [],
   }));
   const calls = all(`
-    SELECT j.id, j.status, j.guardian_id, j.handled_at, g.name, g.phone FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id
+    SELECT j.id, j.direction, j.status, j.guardian_id, j.handled_at, g.name, g.phone FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id
     WHERE (j.handled_at IS NULL AND j.status IN ('needs_teacher', 'no_answer'))
        OR EXISTS (SELECT 1 FROM questions q WHERE q.call_job_id = j.id AND q.status = 'open' AND q.created_at > coalesce(j.handled_at, ''))
     ORDER BY j.id DESC`).map((row): NeedsYou => {
@@ -44,7 +44,7 @@ export function listNeedsYou(): NeedsYou[] {
     return {
       kind: "call", id: Number(row.id), callId: Number(row.id), guardianName: String(row.name), phone: String(row.phone), recordingId: null,
       students: about.map((s) => String(s.name)),
-      readOn: result && inCall.length ? Number(inCall[0].id) : null,
+      readOn: result && about.length && (inCall.length || row.direction === "incoming") ? Number(about[0].id) : null,
       reason: row.status === "no_answer" ? "Couldn’t be reached." : String(result?.reason || result?.summary || "Asked something."),
       questions: all("SELECT id, text FROM questions WHERE call_job_id = ? AND status = 'open' AND created_at > ? ORDER BY id", row.id, row.handled_at ?? "").map((q) => ({ id: Number(q.id), text: String(q.text) })),
     };

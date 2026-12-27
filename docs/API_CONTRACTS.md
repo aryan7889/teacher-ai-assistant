@@ -49,7 +49,7 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`GET /api/calls/ringing`](#get-apicallsringing) | Paired phone | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/answer`](#post-apicallsidanswer) | Paired phone | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Built | shresthachawla13 | Parent Phone |
-| [`POST /api/parent/login`](#post-apiparentlogin) | Public | Agreed | shresthachawla13 | Parent Phone |
+| [`POST /api/parent/login`](#post-apiparentlogin) | Public | Built | aryan7889 | Parent Phone |
 | [`/api/sarvam/...`](#apisarvam) | Parent | Built | shresthachawla13 | Voice Agents package |
 | [`GET /api/report`](#get-apireport) | Teacher | Built | aryan7889 | Report, Home |
 | [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Built | aryan7889 | Report |
@@ -180,7 +180,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
       questions: { id: number; text: string }[];
     }[];
     // Only parents who heard the message. readOn is the student whose timeline has the conversation.
-    replies: { callId: number; guardianName: string; students: string[]; readOn: number | null; summary: string; replyType: ReplyType; at: string }[];
+    replies: { callId: number; guardianName: string; incoming: boolean; students: string[]; readOn: number | null; summary: string; replyType: ReplyType; at: string }[];
   }
   ```
 - Home already shows "3 need you today", from `listNeedsYou()` in `src/lib/home/home.ts`. The report uses it for `needsYou` too, so both show the same number. It returns the fields above, plus `kind`, `id`, `phone` and `recordingId`.
@@ -212,7 +212,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 
 ### POST /api/calls/{id}/answer
 - **Request:** nothing but the phone token. The call must be ringing for that parent.
-- **Response:** `{ sessionToken: string; engine: "mock" | "voice_agents"; maxSeconds: number; agent: AgentSettings }`. Pass it all to `startCall`. `maxSeconds` is `MAX_CALL_SECONDS`. `engine` is `mock` in practice mode. `REAL_CALLS=true` makes it `voice_agents` while recordings stay in practice mode, only under `npm run dev`. `turn_based` was dropped because the Phase 0 call worked.
+- **Response:** `{ sessionToken: string; direction: "outgoing" | "incoming"; engine: "mock" | "voice_agents"; maxSeconds: number; agent: AgentSettings }`. Pass it all to `startCall`. `maxSeconds` is `MAX_CALL_SECONDS`. `engine` is `mock` in practice mode. `REAL_CALLS=true` makes it `voice_agents` while recordings stay in practice mode, only under `npm run dev`. `turn_based` was dropped because the Phase 0 call worked.
   ```ts
   type AgentSettings = {
     orgId: string; workspaceId: string; appId: string;
@@ -232,8 +232,9 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 ### POST /api/parent/login
 - **Request:** `{ phone: string; pin: string }`
 - A paired phone still asks for the PIN here, because this call shares the brief straight away.
-- **Response:** the same shape as `answer`, plus `callJobId`, for an incoming call. Only that parent's own brief.
-- **Errors:** 401 with one identical message for a wrong number and a wrong PIN. Locked for 15 minutes after five wrong tries.
+- **Response:** the same shape as `answer`, plus `callJobId`, for an incoming call. Only that parent's own brief. The agent is `SARVAM_INBOUND_APP_ID`.
+- If their phone is ringing, this call takes its place and that try is not counted.
+- **Errors:** 409 while they are talking on a call we made. 429 after `MAX_INCOMING_PER_DAY` real calls. 503 when four calls are going on, or the agent isn't set up. 401 with one identical message for a wrong number and a wrong PIN. Locked for 15 minutes after five wrong tries.
 
 ### /api/sarvam/...
 - The guarded proxy for the Voice Agents package (spec 9.1). It allows only the one request that gets the signed call address, and only with a valid session token.

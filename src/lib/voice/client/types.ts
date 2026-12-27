@@ -24,6 +24,7 @@ export type EngineEvents = {
   ended(reason: "agent" | "no_microphone" | "failed"): void;
 };
 
-export type EngineInput = { callJobId: number; sessionToken: string; agent: AgentSettings };
+/** direction is only for the script of a practice call. A real agent knows which one it is. */
+export type EngineInput = { callJobId: number; sessionToken: string; agent: AgentSettings; direction?: "outgoing" | "incoming" };
 /** Starts the call and returns the function that hangs up. */
 export type Engine = (input: EngineInput, events: EngineEvents) => () => void;

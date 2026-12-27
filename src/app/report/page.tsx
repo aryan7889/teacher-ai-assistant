@@ -41,7 +41,7 @@ export default async function ReportPage() {
           <ol className="mt-4 divide-y divide-ink/10 rounded-3xl bg-white shadow-card empty:hidden">
             {replies.map((reply) => (
               <li key={reply.callId} className="px-5 py-5 sm:px-6">
-                <h3 className="text-xl font-semibold tracking-tight">{[reply.guardianName, replyLabels[reply.replyType]].filter(Boolean).join(" · ")}</h3>
+                <h3 className="text-xl font-semibold tracking-tight">{[`${reply.guardianName}${reply.incoming ? " called you" : ""}`, replyLabels[reply.replyType]].filter(Boolean).join(" · ")}</h3>
                 <p className="text-ink-soft">{reply.students.length > 0 && <>Parent of {names.format(reply.students)}. </>}{when(reply.at)}</p>
                 <p className="mt-1.5 text-lg leading-relaxed">{reply.summary}</p>
                 {reply.readOn !== null && <Link href={routes.student(reply.readOn)} aria-label={`Read the call with ${reply.guardianName}`} className="inline-flex min-h-11 items-center font-semibold text-blazer underline underline-offset-4">Read the call</Link>}

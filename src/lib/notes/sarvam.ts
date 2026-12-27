@@ -355,10 +355,12 @@ Summary: The parent says the trip fee was paid on Monday.
 Questions: -`;
 
 /** Reads a finished call. It only reports; `decide` in results.ts applies the rules. */
-export async function readCall(lines: SpokenLine[], guardianName: string, brief: string): Promise<CallReading> {
+export async function readCall(lines: SpokenLine[], guardianName: string, brief: string, incoming = false): Promise<CallReading> {
   // Sarvam sends no caption for the greeting. "Person", because who answered is one of the questions.
   const conversation = [
-    `Assistant: Hello, I'm an AI assistant calling for your child's class teacher. Am I speaking with ${guardianName}?`,
+    incoming
+      ? `Assistant: Hello ${guardianName}, I'm the class teacher's AI assistant. What would you like to know?`
+      : `Assistant: Hello, I'm an AI assistant calling for your child's class teacher. Am I speaking with ${guardianName}?`,
     ...lines.map(({ role, content }) => `${role === "bot" ? "Assistant" : "Person"}: ${content}`),
   ].join("\n");
   const report = async () => {

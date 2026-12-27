@@ -49,7 +49,10 @@ function listCalls(studentId: number): CallEntry[] {
   const jobs = all(`
     SELECT j.*, g.name FROM call_jobs j JOIN guardians g ON g.id = j.guardian_id
     WHERE EXISTS (SELECT 1 FROM call_items i WHERE i.call_job_id = j.id AND i.student_id = ?1)
-       OR EXISTS (SELECT 1 FROM questions q WHERE q.call_job_id = j.id AND q.student_id = ?1)`, studentId);
+       OR EXISTS (SELECT 1 FROM questions q WHERE q.call_job_id = j.id AND q.student_id = ?1)
+       -- A parent who called when nothing was waiting: about any of their children.
+       OR (j.direction = 'incoming' AND j.guardian_id = (SELECT guardian_id FROM students WHERE id = ?1)
+           AND NOT EXISTS (SELECT 1 FROM call_items i WHERE i.call_job_id = j.id))`, studentId);
   return jobs.flatMap((job): CallEntry[] => {
     const items = all("SELECT kind, source_id, delivered FROM call_items WHERE call_job_id = ? AND student_id = ? ORDER BY id", job.id, studentId);
     const base = { kind: "call" as const, callId: Number(job.id), guardianName: String(job.name), incoming: job.direction === "incoming", topics: items.map(topicOf) };
@@ -58,7 +61,7 @@ function listCalls(studentId: number): CallEntry[] {
       ...base,
       at: String(result.created_at),
       // Items are marked once for the whole job, and only its last attempt can have done that.
-      delivered: i === results.length - 1 && items.some((item) => item.delivered),
+      delivered: i === results.length - 1 && (items.some((item) => item.delivered) || (!items.length && job.status !== "cancelled")),
       summary: String(result.summary),
       replyType: result.reply_type as ReplyType,
       questions: all("SELECT text, answer FROM questions WHERE call_job_id = ? AND created_at = ? AND (student_id = ? OR student_id IS NULL) ORDER BY id", job.id, result.created_at, studentId)

@@ -51,8 +51,8 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/calls/{id}/complete`](#post-apicallsidcomplete) | Parent | Built | shresthachawla13 | Parent Phone |
 | [`POST /api/parent/login`](#post-apiparentlogin) | Public | Agreed | shresthachawla13 | Parent Phone |
 | [`/api/sarvam/...`](#apisarvam) | Parent | Built | shresthachawla13 | Voice Agents package |
-| [`GET /api/report`](#get-apireport) | Teacher | Agreed | shresthachawla13 | Report, Home |
-| [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Agreed | shresthachawla13 | Report |
+| [`GET /api/report`](#get-apireport) | Teacher | Built | aryan7889 | Report, Home |
+| [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Built | aryan7889 | Report |
 
 `POST /api/students/import` is in the spec but is cut. The translation preview has no endpoint in the spec: see D6.
 
@@ -172,16 +172,18 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 - **Response:**
   ```ts
   {
-    reached: number; notReached: number; waiting: number;
+    reached: number; notReached: number;   // parents in the last 7 days, each by their latest call
+    waiting: number;                       // parents waiting for a call, or on the phone
     needsYou: {
       callId: number | null;                // null for a "Handle personally" note
       guardianName: string | null; students: string[]; reason: string;
       questions: { id: number; text: string }[];
     }[];
-    replies: { callId: number; guardianName: string; students: string[]; summary: string; replyType: ReplyType; at: string }[];
+    // Only parents who heard the message. readOn is the student whose timeline has the conversation.
+    replies: { callId: number; guardianName: string; students: string[]; readOn: number | null; summary: string; replyType: ReplyType; at: string }[];
   }
   ```
-- Home already shows "3 need you today", from `listNeedsYou()` in `src/lib/home/home.ts`. **Use that function for `needsYou` in the report too**, so both show the same number. It returns the fields above, plus `kind`, `id`, `phone` and `recordingId`.
+- Home already shows "3 need you today", from `listNeedsYou()` in `src/lib/home/home.ts`. The report uses it for `needsYou` too, so both show the same number. It returns the fields above, plus `kind`, `id`, `phone` and `recordingId`.
 - It holds serious notes, calls that ended as `needs_teacher` or `no_answer`, and calls with an open question, until the teacher marks them as handled.
 
 ### POST /api/handled
@@ -190,8 +192,8 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 
 ### POST /api/questions/{id}/answer
 - **Request:** `{ answer: string }`
-- **Response:** `{ id, text, answer, status: "answered" }`. The answer joins that parent's next call.
-- **Errors:** 400 empty, 404, 409 already answered.
+- **Response:** `{ id, text, answer, status: "answered" }`. The answer joins that parent's next call. If questions were the only reason the call needed the teacher, it is marked as handled.
+- **Errors:** 400 empty, over 300 characters, or naming another family's child. 404. 409 already answered, or the parent has no child in the class any more.
 
 ## 5. Parent side
 

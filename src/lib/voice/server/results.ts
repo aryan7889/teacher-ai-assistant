@@ -1,5 +1,6 @@
 /** Works out how a call went (spec 8.7). Sarvam reads the conversation; the rules here decide. */
 import { getBrief } from "../../calls/brief.ts";
+import { ASKED } from "../../calls/labels.ts";
 import { finishCall } from "../../calls/queue.ts";
 import type { CallOutcome, ReplyType } from "../../calls/types.ts";
 import { all, one } from "../../db.ts";
@@ -61,7 +62,7 @@ export function decide(reading: CallReading, lines: SpokenLine[], children: Chil
     reading.safety >= SAFETY_LIMIT && "Danger, illness or harm may have been mentioned. Please call personally.",
     reading.reply === "upset" && "The person on the phone was upset.",
     reading.reply === "already_done" && "The parent says this is already done.",
-    asked.length > 0 && "The parent asked something the assistant couldn’t answer.",
+    asked.length > 0 && ASKED,
     // Before the message is delivered this only means "call again", which happens anyway.
     delivered && reading.needsTeacher >= TEACHER_LIMIT && "The parent needs a reply from you.",
   ].filter((reason) => reason !== false);

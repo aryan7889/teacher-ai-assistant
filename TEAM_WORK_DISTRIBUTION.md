@@ -31,7 +31,7 @@ aryan7889 has more pieces. shresthachawla13 has fewer, but the riskiest ones.
 
 ### Where we start (Dec 26, `main` at `2078508`)
 
-Built and passing 123 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, student timeline, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
+Built and passing 133 tests: landing page, recording, transcribe, choose speaker, split, score, review and approve, moving notes, adding students and parents, home, call list, school messages, class page, student timeline, report, answering parents, teacher password. **Real Sarvam makes correct notes from computer-spoken recordings in English and Hindi.** A real microphone and a noisy classroom have not been tried. Parent Phone and practice calls also work, from approval to "Done". Not built: parents calling in, report. Sign In and Get Started open Home.
 
 ### Cut from the start
 
@@ -72,21 +72,23 @@ Only the owner edits a file. **The most specific path wins.**
 | `src/lib/notes/sarvam.ts`, `sarvam.test.ts`, `practice.ts` | shresthachawla13 | Yes |
 | `src/lib/calls/` | aryan7889 | Yes |
 | `src/lib/messages/` | aryan7889 | Yes |
-| `src/lib/voice/`, `src/lib/report/` | shresthachawla13 | No |
+| `src/lib/voice/` | shresthachawla13 | No |
+| `src/lib/report/` | aryan7889 | No |
 | `scripts/` | shresthachawla13 | Yes |
 | `src/app/api/recordings/`, `src/app/api/notes/` | aryan7889 | Yes |
 | `src/app/api/queue/` | aryan7889 | Yes |
 | `src/app/api/students/`, `src/app/api/messages/`, with `dictate/` | aryan7889 | Yes |
 | `src/app/api/messages/translate/` | shresthachawla13 | No |
 | `src/app/api/calls/`, `src/app/api/parent/`, `src/app/api/sarvam/` | shresthachawla13 | No |
-| `src/app/api/report/`, `src/app/api/questions/` | shresthachawla13 | No |
+| `src/app/api/report/`, `src/app/api/questions/` | aryan7889 | No |
 | `src/app/classroom/`, `src/app/notes/`, `src/app/students/` | aryan7889 | Yes |
 | `src/app/calls/` | aryan7889 | Yes |
 | `src/app/messages/` | aryan7889 | Yes |
 | `src/app/home/`, `src/lib/home/`, `src/app/api/handled/` | aryan7889 | Yes |
-| `src/app/parent-phone/`, `src/app/report/` | shresthachawla13 | No |
+| `src/app/parent-phone/` | shresthachawla13 | No |
+| `src/app/report/` | aryan7889 | No |
 | `src/components/` | aryan7889 | Yes |
-| `src/components/parent-phone/`, `src/components/report/` | shresthachawla13 | No |
+| `src/components/parent-phone/` | shresthachawla13 | No |
 | `src/lib/site.ts`, `src/lib/recorder.ts`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/icon.svg` | aryan7889 | Yes |
 | `src/proxy.ts`, `next.config.ts`, `tsconfig.json`, `postcss.config.mjs` | aryan7889 | Yes |
 | `package.json`, `package-lock.json`, `.env.example`, `.gitignore` | aryan7889 | Yes |
@@ -268,13 +270,13 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Ringing, answer, complete, results | shresthachawla13 | IN REVIEW | D1, `finishCall`, password check | Wrong person: nothing delivered |
 | Parent Phone screen | shresthachawla13 | IN REVIEW | `startCall` | Ring, Answer, End, captions |
 | Real engine and proxy | shresthachawla13 | IN PROGRESS: built, one real call still to try | Real call test | No token, no call |
-| Report API and screen | shresthachawla13 | NOT STARTED | `finishCall` | Kabir's reply is shown |
+| Report API and screen | aryan7889, taken over Dec 27 | IN REVIEW | `finishCall` | Kabir's reply is shown |
 | **Phase 4** | | | | |
 | `dictate` | aryan7889 | IN REVIEW | None | Spoken message becomes text |
 | School messages, API and screen | aryan7889 | IN REVIEW | Call list, `dictate` | Kabir: one call, two items |
 | Home | aryan7889 | IN REVIEW | None | Correct "need you" number |
 | PIN login and incoming calls | shresthachawla13 | NOT STARTED | Phase 3 | Lock works, items leave the list |
-| Questions and teacher answers | shresthachawla13 | NOT STARTED | Phase 3 | Answer joins the next call |
+| Questions and teacher answers | aryan7889, taken over Dec 27 | IN REVIEW | Phase 3 | Answer joins the next call |
 | Translation preview, if time | shresthachawla13 | NOT STARTED | D6 | Hindi preview shown |
 | **Phase 5** | | | | |
 | Every check in section 6 on the online app | aryan7889 | NOT STARTED | Phase 4 | All rows pass |

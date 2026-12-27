@@ -13,6 +13,15 @@ export function mockScript({ guardian_name, call_brief }: AgentSettings["variabl
   const script: [Role, string][] = [["user", `Yes, this is ${guardian_name}.`]];
   if (!points.length) return [...script, ["bot", "Thank you. The teacher will call you back. Goodbye."]];
   for (const point of points) script.push(["bot", point]);
+  // One question, so that saving and answering it can be tried without credits. Never after an answer, or it would go on for ever.
+  const asks = points.some((point) => /^School message.*\bfee\b/i.test(point)) && !points.some((point) => point.startsWith("Answer to the question"));
+  if (asks) {
+    return [
+      ...script,
+      ["user", "Can I pay the fee online?"],
+      ["bot", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."],
+    ];
+  }
   return [
     ...script,
     ["bot", "Can you help with this at home this week?"],

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppHeader } from "@/components/notes/app-header";
-import type { ReplyType } from "@/lib/calls/types";
+import { replyLabels } from "@/lib/calls/labels";
 import { day, tagLabel } from "@/lib/notes/labels";
 import { findRepeats } from "@/lib/notes/rules";
 import type { Note } from "@/lib/notes/types";
@@ -13,9 +13,6 @@ import { getTimeline, type CallEntry } from "@/lib/students/timeline";
 
 export const metadata: Metadata = { title: "Student", robots: { index: false } };
 
-const replies: Record<ReplyType, string | null> = {
-  agreed: "Agreed to help", declined: "Said no", already_done: "Already done", asked_question: "Asked a question", upset: "Was upset", unclear: null,
-};
 const topicLabels = { feedback: "Feedback", message: "School message", answer: "Your answer" };
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -67,7 +64,7 @@ function Feedback({ note, all }: { note: Note; all: Note[] }) {
 }
 
 function Call({ call }: { call: CallEntry }) {
-  const reply = call.replyType && call.delivered && replies[call.replyType];
+  const reply = call.replyType && call.delivered && replyLabels[call.replyType];
   return (
     <>
       <h2 className="mt-0.5 text-xl font-semibold tracking-tight">

@@ -5,12 +5,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Logo } from "@/components/ui/logo";
 import { startCall } from "@/lib/voice/client/start-call";
 import type { EndReason, Role } from "@/lib/voice/client/types";
-import { answer, complete, loadPairing, pair, ringing, savePairing, type Pairing } from "./api";
+import type { AnsweredCall } from "@/lib/voice/server/session";
+import { answer, callIn, complete, loadPairing, pair, ringing, savePairing, type Pairing } from "./api";
 import { ring } from "./ring";
 
 type Line = { role: Role; content: string };
 type Screen =
-  | { name: "loading" | "pair" | "ready" }
+  | { name: "loading" | "pair" | "ready" | "callIn" }
   | { name: "ringing"; callJobId: number }
   | { name: "call"; practice: boolean; connected: boolean }
   | { name: "ended"; reason: EndReason };
@@ -104,14 +105,18 @@ export function ParentPhone() {
       return setNotice(reply.error ?? "The call couldn’t be answered. Check your connection and try again.");
     }
 
-    const { sessionToken, engine } = reply.data;
+    begin(callJobId, reply.data);
+  }
+
+  function begin(callJobId: number, call: AnsweredCall) {
+    const { sessionToken, engine } = call;
     const said: Line[] = [];
     setNotice(null);
     setLines([]);
     setScreen({ name: "call", practice: engine === "mock", connected: false });
     try {
       hangUp.current = startCall({
-        ...reply.data,
+        ...call,
         callJobId,
         onTranscript(role, content) {
           said.push({ role, content });
@@ -152,9 +157,15 @@ export function ParentPhone() {
                 {offline && <Problem>No connection right now, so this phone can’t ring. Still trying.</Problem>}
               </div>
             </div>
-            <button type="button" onClick={() => connect(null)} className="min-h-12 self-center font-semibold text-white underline underline-offset-4">Disconnect This Phone</button>
+            <button type="button" onClick={() => { setNotice(null); setScreen({ name: "callIn" }); }} className={`${round} bg-sun text-ink hover:bg-sun-light`}>
+              <Phone className="size-6" aria-hidden />
+              Ask About My Child
+            </button>
+            <button type="button" onClick={() => connect(null)} className="mt-4 min-h-12 self-center font-semibold text-white underline underline-offset-4">Disconnect This Phone</button>
           </>
         )}
+
+        {screen.name === "callIn" && <CallInForm phone={pairing?.phone} onCall={({ callJobId, ...call }) => begin(callJobId, call)} onBack={() => setScreen({ name: "ready" })} />}
 
         {screen.name === "ringing" && (
           <>
@@ -205,9 +216,10 @@ function PairForm({ notice, onPaired }: { notice: string | null; onPaired: (pair
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setProblem(null);
-    const reply = await pair(String(data.get("phone")), String(data.get("pin")));
+    const phone = String(data.get("phone"));
+    const reply = await pair(phone, String(data.get("pin")));
     setBusy(false);
-    if (reply.ok) onPaired(reply.data);
+    if (reply.ok) onPaired({ ...reply.data, phone });
     else setProblem(reply.error ?? "This phone couldn’t be connected. Check your internet and try again.");
   }
 
@@ -215,12 +227,48 @@ function PairForm({ notice, onPaired }: { notice: string | null; onPaired: (pair
     <form onSubmit={submit} className="my-auto py-8">
       <h1 className="text-4xl font-bold tracking-[-0.03em]">Connect your phone</h1>
       <p className="mt-4 text-xl text-white/85">{notice ?? "Enter the number the school has for you, and the PIN your child’s teacher gave you."}</p>
-      <label htmlFor={`${id}-phone`} className="mt-8 block text-lg font-semibold">Mobile number</label>
-      <input id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={20} className={field} />
-      <label htmlFor={`${id}-pin`} className="mt-5 block text-lg font-semibold">4-digit PIN</label>
-      <input id={`${id}-pin`} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{4}" maxLength={4} title="4 digits" className={`${field} tracking-[0.3em]`} />
+      <NumberAndPin id={id} />
       {problem && <Problem>{problem}</Problem>}
       <button type="submit" disabled={busy} className={`${round} mt-8 bg-sun text-ink hover:bg-sun-light`}>{busy ? "Connecting…" : "Connect Phone"}</button>
+    </form>
+  );
+}
+
+function NumberAndPin({ id, phone }: { id: string; phone?: string }) {
+  return (
+    <>
+      <label htmlFor={`${id}-phone`} className="mt-8 block text-lg font-semibold">Mobile number</label>
+      <input id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={20} defaultValue={phone} className={field} />
+      <label htmlFor={`${id}-pin`} className="mt-5 block text-lg font-semibold">4-digit PIN</label>
+      <input id={`${id}-pin`} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{4}" maxLength={4} title="4 digits" autoFocus={Boolean(phone)} className={`${field} tracking-[0.3em]`} />
+    </>
+  );
+}
+
+function CallInForm({ phone, onCall, onBack }: { phone?: string; onCall: (call: AnsweredCall & { callJobId: number }) => void; onBack: () => void }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const id = useId();
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setProblem(null);
+    const reply = await callIn(String(data.get("phone")), String(data.get("pin")));
+    if (reply.ok) return onCall(reply.data);
+    setBusy(false);
+    setProblem(reply.error ?? "The assistant couldn’t be called. Check your internet and try again.");
+  }
+
+  return (
+    <form onSubmit={submit} className="my-auto py-8">
+      <h1 className="text-4xl font-bold tracking-[-0.03em]">Ask about my child</h1>
+      <p className="mt-4 text-xl text-white/85">The teacher’s AI assistant answers. Your PIN keeps your child’s feedback private.</p>
+      <NumberAndPin id={id} phone={phone} />
+      {problem && <Problem>{problem}</Problem>}
+      <button type="submit" disabled={busy} className={`${round} mt-8 bg-[#a8e0b9] text-ink hover:bg-[#c0ebcd]`}><Phone className="size-6" aria-hidden />{busy ? "Calling…" : "Call"}</button>
+      <button type="button" disabled={busy} onClick={onBack} className="mx-auto mt-4 block min-h-12 px-4 font-semibold text-white underline underline-offset-4">Back</button>
     </form>
   );
 }

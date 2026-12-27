@@ -11,6 +11,10 @@ const minutes = (clock: string) => {
 
 /** Sarvam's pay-as-you-go plan allows 4 calls at once, so we never start more than 3. */
 export const MAX_ACTIVE_CALLS = 3;
+/** Leaves a parent who calls in the fourth line. */
+export const MAX_LINES = MAX_ACTIVE_CALLS + 1;
+/** Real calls cost money, and a parent can start these without the teacher. */
+export const maxIncomingPerDay = () => number("MAX_INCOMING_PER_DAY", 5);
 export const RING_SECONDS = 30;
 export const maxCallSeconds = () => number("MAX_CALL_SECONDS", 120);
 export const maxAttempts = () => number("MAX_ATTEMPTS", 3);

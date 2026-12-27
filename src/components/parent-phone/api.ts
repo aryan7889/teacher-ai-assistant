@@ -2,7 +2,8 @@
 import type { AnsweredCall } from "@/lib/voice/server/session";
 import type { SpokenLine } from "@/lib/voice/server/results";
 
-export type Pairing = { phoneToken: string; guardianName: string };
+/** The number is kept so that only the PIN has to be typed to call in. Older pairings don't have it. */
+export type Pairing = { phoneToken: string; guardianName: string; phone?: string };
 
 const KEY = "after-bell-phone";
 
@@ -42,6 +43,8 @@ async function send<T>(path: string, token: string | null, body?: object, method
 }
 
 export const pair = (phone: string, pin: string) => send<Pairing>("parent/pair", null, { phone, pin });
+/** Calls the assistant. The PIN is asked for again, because it answers straight away. */
+export const callIn = (phone: string, pin: string) => send<AnsweredCall & { callJobId: number }>("parent/login", null, { phone, pin });
 export const ringing = (token: string) => send<{ callJobId: number } | null>("calls/ringing", token, undefined, "GET");
 export const answer = (token: string, callJobId: number) => send<AnsweredCall>(`calls/${callJobId}/answer`, token);
 

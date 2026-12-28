@@ -62,8 +62,17 @@ test("an older database keeps its notes and gains parents", () => {
   assert.equal(parentOf("Kabir Khan")!.name, "Farah Khan");
 });
 
+/** Takes back step 8, to try an older database. */
+function beforeLearned() {
+  db.run("ALTER TABLE questions DROP COLUMN learned_id");
+  db.run("ALTER TABLE questions DROP COLUMN general");
+  db.run("ALTER TABLE enquiries DROP COLUMN known");
+  db.run("DROP TABLE learned_answers");
+}
+
 test("a database from before institute details keeps its data and gains the tables", () => {
   const call = addCall(4);
+  beforeLearned();
   db.run("DROP TABLE institute");
   db.run("DROP TABLE enquiries");
   db.run("DROP TABLE test_results");
@@ -88,10 +97,22 @@ test("the invented class gets marks, and any other class doesn't", () => {
 
 test("a database from before call-back times keeps its calls", () => {
   const call = addCall(4);
+  beforeLearned();
   db.run("ALTER TABLE call_jobs DROP COLUMN call_after");
   db.run("PRAGMA user_version = 6");
   close();
   assert.deepEqual({ ...db.one("SELECT id, call_after FROM call_jobs") }, { id: call, call_after: null });
+});
+
+test("a database from before learned answers keeps its questions and enquiries", () => {
+  db.run("INSERT INTO questions (guardian_id, text, created_at) VALUES (4, 'Until when?', 'now')");
+  db.run("INSERT INTO enquiries (name, phone, language, questions, created_at) VALUES ('Tara', '0000000101', 'en-IN', '[\"Hostel?\"]', 'now')");
+  beforeLearned();
+  db.run("PRAGMA user_version = 7");
+  close();
+  assert.equal(count("learned_answers"), 0);
+  assert.deepEqual({ ...db.one("SELECT text, general, learned_id FROM questions") }, { text: "Until when?", general: null, learned_id: null });
+  assert.deepEqual({ ...db.one("SELECT questions, known FROM enquiries") }, { questions: '["Hostel?"]', known: "{}" });
 });
 
 test("opening again changes nothing", () => {

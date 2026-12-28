@@ -37,6 +37,7 @@ flowchart TD
 | Dictate, speech to text | Speaking a school message or institute details | Short speech becomes text at once |
 | Sarvam 105B, chat | Drafting notes, summarising calls, listing unanswered questions | Writes simple English from a mixed-language conversation |
 | Sarvam Prism, decisions | Is it urgent? Is it a safety matter? Do the quotes support the note? Did the assistant over-promise? | Gives a score, so ordinary code can apply a fixed limit |
+| EmbeddingGemma 2, embeddings | Finding questions the team has already answered, in other words or another language | Compares meaning. Prism then checks that the answer really fits |
 | Voice Agents | Talking with parents and new students, in the browser | A live conversation in English or Hindi |
 
 The models draft and score. **Ordinary code decides** who is called, what may be said and when a person must step in.
@@ -89,6 +90,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/API_CONTRACTS.md]
 | `src/lib/db.ts` | The SQLite database, kept in `data/`: tables, migrations and the invented class |
 | `src/lib/notes/store.ts` | Reads and writes students, recordings and notes |
 | `src/lib/calls` | The call list: who is called first, one call per parent, and what the agent may say |
+| `src/lib/learned` | Answers the team gave to general questions, and matching new questions to them |
 | `src/lib/institute` | Institute details: draft, approval, and the text the assistant may use |
 | `src/lib/enquiries` | Calls from new students, who have no PIN and get no student data |
 | `src/components/calls` | The call list screen |

@@ -1,11 +1,14 @@
 "use client";
 
 import { Check, CircleAlert, Phone, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Conversation } from "@/components/calls/conversation";
+import { SaveAnswer } from "@/components/learned/save-answer";
 import { primary, secondary } from "@/components/notes/review";
 import type { Enquiry } from "@/lib/enquiries/enquiries";
+import { routes } from "@/lib/site";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -17,6 +20,7 @@ const about = ({ status, summary, warning }: Enquiry) =>
 export function EnquiryList({ items }: { items: Enquiry[] }) {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<Enquiry | null>(null);
+  const [taught, setTaught] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const router = useRouter();
 
@@ -27,6 +31,7 @@ export function EnquiryList({ items }: { items: Enquiry[] }) {
     const result = await response?.json().catch(() => null);
     setBusy(false);
     if (!response?.ok) return setProblem(result?.error ?? "The app can’t be reached. Check that it is running, then try again.");
+    setTaught(false);
     setLast(handled ? item : null);
     router.refresh();
   }
@@ -43,6 +48,12 @@ export function EnquiryList({ items }: { items: Enquiry[] }) {
             <button type="button" disabled={busy} onClick={() => mark(last, false)} className="min-h-11 font-semibold text-blazer underline underline-offset-4">Undo</button>
           </p>
         )}
+        {taught && (
+          <p className="mt-4 flex items-center gap-3 rounded-2xl bg-sun-light/70 px-5 py-3">
+            <Check className="size-5 shrink-0" aria-hidden />
+            <span>The assistant now gives this answer to everybody who asks. <Link href={`${routes.setup}#learned`} className="font-semibold text-blazer underline underline-offset-4">See learned answers</Link></span>
+          </p>
+        )}
       </div>
       {problem && <p role="alert" className="mt-4 flex items-start gap-2 font-medium text-[#9c3522]"><CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />{problem}</p>}
       <ul className="mt-4 grid gap-4">
@@ -52,7 +63,14 @@ export function EnquiryList({ items }: { items: Enquiry[] }) {
             <h3 className="break-words text-xl font-semibold tracking-tight">{[item.name, item.course].filter(Boolean).join(" · ")}</h3>
             <p className="text-ink-soft"><time dateTime={item.createdAt}>{when(item.createdAt)}</time>{item.language === "hi-IN" && ". Speaks Hindi"}</p>
             {about(item) && <p className="mt-1.5 text-lg leading-relaxed">{about(item)}</p>}
-            {item.questions.map((question, i) => <p key={i} className="mt-2 text-lg"><strong className="font-semibold">Not answered:</strong> “{question}”</p>)}
+            {item.questions.map((question, i) => (
+              <div key={i} className="mt-2 text-lg">
+                <p><strong className="font-semibold">Not answered:</strong> “{question}”</p>
+                {item.answers[i] !== null
+                  ? <p className="mt-1 border-l-2 border-sun pl-4"><strong className="font-semibold">Your saved answer:</strong> {item.answers[i]}</p>
+                  : <SaveAnswer enquiryId={item.id} asked={question} onSaved={() => { setLast(null); setTaught(true); router.refresh(); }} />}
+              </div>
+            ))}
             <Conversation caller={item.name} lines={item.conversation.map(({ role, content }) => ({ assistant: role === "bot", text: content }))} />
             <div className="mt-4 flex flex-wrap gap-3">
               <a href={`tel:+91${item.phone}`} aria-label={`Call ${item.name}`} className={primary}><Phone className="size-5" aria-hidden />Call {item.name.split(" ")[0]}</a>

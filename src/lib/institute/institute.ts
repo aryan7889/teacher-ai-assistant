@@ -1,6 +1,7 @@
 /** What the assistant may say about the institute: saved as a draft, read back, then approved by the owner. */
 import { countWords, sentence } from "../calls/brief.ts";
 import { one, run, transaction } from "../db.ts";
+import { learnedInfo } from "../learned/learned.ts";
 import { otherNames } from "../notes/rules.ts";
 import { listStudents } from "../notes/store.ts";
 import { withHindiAmounts } from "./hindi-amounts.ts";
@@ -74,10 +75,10 @@ export function approve(read: InstituteDetails, now = new Date()): Institute | "
   });
 }
 
-/** Everything the assistant may say about the institute. Only ever the approved text. */
+/** Everything the assistant may say about the institute. Only ever approved text: the details, then what the team has answered. */
 export function getInstituteInfo() {
   const { approved } = getInstitute();
-  return approved ? write(approved) : NOTHING_APPROVED;
+  return [approved ? write(approved) : NOTHING_APPROVED, learnedInfo()].filter(Boolean).join("\n");
 }
 
 /** For the agent's greeting and answers. The same for every call in one language, whoever is calling. */

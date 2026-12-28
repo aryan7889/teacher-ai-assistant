@@ -28,7 +28,7 @@ test("every teacher page is behind the password, also a new one", () => {
 });
 
 test("institute details need the teacher password", () => {
-  for (const url of ["/setup", "/api/institute", "/api/institute/approve"]) {
+  for (const url of ["/setup", "/api/institute", "/api/institute/approve", "/api/learned", "/api/learned/1", "/api/questions/1/answer"]) {
     assert.ok(guarded(url), url);
     assert.equal(status(url), 401);
     assert.equal(status(url, "wrong"), 401);

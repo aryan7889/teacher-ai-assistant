@@ -46,9 +46,10 @@ export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "im
   return { ...known, safety: worrying ? 0.95 : known.safety };
 }
 
-export async function dictate(forInstitute = false) {
+export async function dictate(purpose: string | null = null) {
   await pause();
-  if (forInstitute) return "The Class 11 Science batch is Monday to Friday, 4 pm to 6 pm.";
+  if (purpose === "answer") return "Yes, you can pay in two parts, on 10 April and 10 October.";
+  if (purpose === "institute") return "The Class 11 Science batch is Monday to Friday, 4 pm to 6 pm.";
   return "The board exam fee is pending. Please pay it by Monday.";
 }
 
@@ -94,3 +95,22 @@ export async function readCall(lines: SpokenLine[], guardianName: string, _brief
     callBack: null,
   };
 }
+
+/** The words that carry the meaning, so "Can I pay online?" and "Can we pay online?" are the same question. */
+const FILLER = /^(a|an|the|i|we|you|do|does|is|are|there|can|could|will|please|have|of|for|to|in|at|your|any|what|and)$/;
+const keyWords = (text: string) => [...new Set((text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((word) => !FILLER.test(word)))].sort();
+
+export const EMBEDDING_MODEL = "practice";
+
+/** Vectors from shared words. Real ones compare meaning. */
+export async function embed(questions: string[]): Promise<number[][]> {
+  return questions.map((question) => {
+    const vector = Array<number>(256).fill(0);
+    for (const word of keyWords(question)) vector[[...word].reduce((hash, letter) => (hash * 31 + letter.codePointAt(0)!) % 256, 7)] += 1;
+    const length = Math.hypot(...vector) || 1;
+    return vector.map((x) => x / length);
+  });
+}
+
+export const fits = async (question: string, saved: { question: string; answer: string }) => (keyWords(question).join(" ") === keyWords(saved.question).join(" ") ? 0.95 : 0.05);
+export const isGeneral = async (question: string) => (/\b(my|our|his|her|he|she)\b/i.test(question) ? 0.05 : 0.95);

@@ -19,7 +19,8 @@ export type NeedsYou = {
   /** Whose timeline has the conversation. Null when nobody spoke. */
   readOn: number | null;
   reason: string;
-  questions: { id: number; text: string }[];
+  /** general: every family would get the same answer, so it is worth remembering. */
+  questions: { id: number; text: string; general: boolean }[];
 };
 export type Unfinished = { kind: "recording"; id: number; createdAt: string; todo: string } | { kind: "messages"; count: number } | { kind: "calls" | "enquiries"; count: number };
 
@@ -47,7 +48,7 @@ export function listNeedsYou(): NeedsYou[] {
       students: about.map((s) => String(s.name)),
       readOn: result && about.length && (inCall.length || row.direction === "incoming") ? Number(about[0].id) : null,
       reason: row.status === "no_answer" ? "Couldn’t be reached." : String(result?.reason || result?.summary || "Asked something."),
-      questions: all("SELECT id, text FROM questions WHERE call_job_id = ? AND status = 'open' AND created_at > ? ORDER BY id", row.id, row.handled_at ?? "").map((q) => ({ id: Number(q.id), text: String(q.text) })),
+      questions: all("SELECT id, text, general FROM questions WHERE call_job_id = ? AND status = 'open' AND created_at > ? ORDER BY id", row.id, row.handled_at ?? "").map((q) => ({ id: Number(q.id), text: String(q.text), general: q.general === 1 })),
     };
   });
   return [...notes, ...calls];

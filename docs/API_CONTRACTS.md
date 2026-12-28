@@ -60,6 +60,7 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`/api/sarvam/...`](#apisarvam) | Parent, Enquiry | Built | shresthachawla13 | Voice Agents package |
 | [`GET /api/report`](#get-apireport) | Teacher | Built | aryan7889 | Report, Home |
 | [`POST /api/questions/{id}/answer`](#post-apiquestionsidanswer) | Teacher | Built | aryan7889 | Report |
+| [`POST /api/learned`; `PUT`, `DELETE /api/learned/{id}`](#post-apilearned) | Teacher | Built, not in the spec | aryan7889 | Report, Institute details |
 
 `POST /api/students/import` is in the spec but is cut. The translation preview has no endpoint in the spec: see D6.
 
@@ -173,8 +174,8 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 
 ### POST /api/messages/dictate
 - **Request:** raw audio as the body, with the same types as `POST /api/recordings`. At most 30 seconds, which is Dictate's limit.
-- **Response:** `{ text: string }`. The teacher can edit it. Nothing is saved.
-- `?for=institute` only changes the sample sentence that practice mode returns.
+- **Response:** `{ text: string; sample: boolean }`. The teacher can edit it. Nothing is saved. `sample` is true in practice mode, where the text is not what was said.
+- `?for=institute` and `?for=answer` only change that sample sentence.
 - **Errors:** 400 empty, 413 too long, 415, 422 no speech heard, 502 Sarvam failed.
 
 ### GET /api/tests
@@ -220,9 +221,20 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 - **Response:** `{}`. **Errors:** 400, 404.
 
 ### POST /api/questions/{id}/answer
-- **Request:** `{ answer: string }`
-- **Response:** `{ id, text, answer, status: "answered" }`. The answer joins that parent's next call. If questions were the only reason the call needed the teacher, it is marked as handled.
+- **Request:** `{ answer: string; remember?: string }`. `remember` is the question as others would ask it. It saves the answer for everybody, with the rules of [`POST /api/learned`](#post-apilearned).
+- **Response:** `{ id, text, answer, status: "answered" }`, with `remembered: { id, replaced }` when it was saved. The answer joins that parent's next call. If questions were the only reason the call needed the teacher, it is marked as handled.
 - **Errors:** 400 empty, over 300 characters, or naming another family's child. 404. 409 already answered, or the parent has no child in the class any more.
+
+### POST /api/learned
+Learned answers: what the team replied to a general question, for everybody who asks it later, also people who are not parents.
+- **Request:** `{ enquiryId: number; asked: string; question: string; answer: string }`. `asked` is the question exactly as it is in the enquiry.
+- **Response:** `201 { id: number; replaced: string | null }`. `replaced` is the earlier wording, when the same question had an answer already.
+- **Errors:** 400 empty, question over 200 or answer over 300 characters, naming a student or parent, a parent's phone number, or a word such as "tomorrow" that is soon wrong. 404 when that question isn't in the enquiry.
+- `PUT /api/learned/{id}` takes `{ question, answer }`, and `DELETE` removes it. Both answer `{}`, or 404.
+- **During a call:** the newest and most used ones, up to 400 words, are at the end of `institute_info`. The agent finds the right one itself, in any language.
+- **After a call:** every open question is compared with all of them. Embeddings (`POST /v2/embeddings`, `embeddinggemma-2`) pick the nearest three, then `sarvam-prism` decides whether the answer really fits. Closeness alone would mix up the fees of Class 11 and Class 12. A match for a parent is answered as if the teacher had, in their next call. For an enquiry it is only shown to the team, who call back themselves.
+- **Which questions are open:** the report of a call is checked again, question by question. One that was answered in the call, or that only the assistant asked, is dropped. Questions that need the same answer, such as 28 or 30 children in a batch, become one in general words.
+- **Always left to the team:** questions about one child or family, and calls where the parent was upset or anything else needs the teacher. Also everything, when Sarvam can't be reached.
 
 ## 5. Parent side
 
@@ -250,7 +262,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
     variables: { guardian_name: string; call_brief: string; institute_name: string; institute_info: string };
   };
   ```
-- `institute_name` and `institute_info` hold only approved institute details. Until some are approved they are `your institute` and `No institute details have been approved.` Both agents in the Sarvam dashboard need all four variables. For a Hindi call, amounts also have their Hindi words, as in `28,000 rupees (अट्ठाईस हज़ार रुपये)`, because the agent misread digits in real calls.
+- `institute_name` and `institute_info` hold only approved institute details, then the [learned answers](#post-apilearned). Until some are approved they are `your institute` and `No institute details have been approved.` Both agents in the Sarvam dashboard need all four variables. For a Hindi call, amounts also have their Hindi words, as in `28,000 rupees (अट्ठाईस हज़ार रुपये)`, because the agent misread digits in real calls.
 - `call_brief` ends with a line for every child it has no feedback about, so that the agent doesn't make any up.
 - **Errors:** 401, 404 if it is not this parent's call, 409 if it is no longer ringing or was already answered, 503 if practice mode is off and the agent ids are missing. The phone then keeps ringing.
 

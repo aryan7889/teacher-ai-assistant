@@ -13,7 +13,7 @@ import { dataFolder } from "./notes/config.ts";
 
 export type Row = Record<string, SQLInputValue>;
 
-const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables, testTables, callBackTimes];
+const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables, testTables, callBackTimes, learnedAnswers];
 
 // Next reloads modules while developing. The connection survives that, but new migrations must still run on it.
 const shared = globalThis as { afterBellDb?: DatabaseSync };
@@ -244,4 +244,20 @@ function testTables(db: DatabaseSync) {
 /** 7. When somebody on the phone asked to be called again. */
 function callBackTimes(db: DatabaseSync) {
   db.exec("ALTER TABLE call_jobs ADD COLUMN call_after TEXT");
+}
+
+/** 8. Answers the team gave to general questions, for everybody who asks the same later. */
+function learnedAnswers(db: DatabaseSync) {
+  db.exec(`
+    -- vector is the question's embedding, as 32-bit floats. It is made again whenever it is missing.
+    CREATE TABLE learned_answers (
+      id INTEGER PRIMARY KEY, question TEXT NOT NULL, answer TEXT NOT NULL, vector BLOB, vector_model TEXT, updated_at TEXT NOT NULL);
+
+    -- general is 1 when every family would get the same answer. learned_id is set when a learned answer was used.
+    ALTER TABLE questions ADD COLUMN general INTEGER;
+    ALTER TABLE questions ADD COLUMN learned_id INTEGER REFERENCES learned_answers(id) ON DELETE SET NULL;
+
+    -- JSON: { question: learned answer id }.
+    ALTER TABLE enquiries ADD COLUMN known TEXT NOT NULL DEFAULT '{}';
+  `);
 }

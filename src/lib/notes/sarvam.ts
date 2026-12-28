@@ -324,6 +324,76 @@ const replyMeanings: Record<ReplyType, string> = {
 
 /** False for "-", which the prompts ask for when there is nothing. */
 const HAS_WORDS = /[\p{L}\p{N}]/u;
+const listed = (row: string) => row.split("|").map((question) => question.trim()).filter((question) => HAS_WORDS.test(question));
+
+const ANSWERED = 0.5;
+
+/**
+ * Leaves out questions that were answered after all, or that only the assistant asked. In a real Hindi call the
+ * report listed six such questions, and the team was asked to answer what the assistant had just explained.
+ * A question stays when this can't be checked: one too many is better than one lost.
+ */
+async function stillOpen(conversation: string, questions: string[]) {
+  const checked = await Promise.all(questions.map(async (question) => {
+    const { answers } = await call<{ answers: { asked?: { noul: number }; open?: { noul: number } } }>("/v2/systemone", {
+      model: "sarvam-prism",
+      state: JSON.stringify({ conversation, question }),
+      questions: {
+        asked: { type: "noul", instructions: "Did the Person ask this question in the conversation, in any language or wording? Answer no if only the Assistant raised it." },
+        open: { type: "noul", instructions: "Did the Assistant leave this question without an answer? Answer yes if it said it does not know, can't promise it, or will pass the question on. Answer no if it gave the information, even in another language." },
+      },
+    });
+    return !(answers.asked!.noul < ANSWERED || answers.open!.noul < ANSWERED);
+  }).map((check) => check.catch(() => true)));
+  return questions.filter((_, i) => checked[i]);
+}
+
+/** Measured on 17 real pairs in English and Hindi. The fees of two classes are close, but never the same. */
+const CLOSE = 0.85;
+const SAME = 0.7;
+
+const generalPrompt = `You get questions that a caller asked an institute. They ask for the same thing with different numbers or examples.
+Answer with one short question in simple English that covers all of them, and nothing else.
+Ask exactly what they ask, with general words instead of the numbers. A what-if question stays a what-if question. Keep every class, course and subject.
+
+Example
+What if my child misses 2 classes?
+What if my child misses 5 classes?
+Answer: What happens if a child misses some classes?
+
+Example
+What if 45 people come to the trial class?
+What if 60 people come to the trial class?
+Answer: What happens if too many people come to the trial class?`;
+
+/**
+ * "What if there are 28 children?" and the same with 30 and 37 need one answer, so the team sees one question.
+ * Embeddings find the close ones, then a decision says whether one answer covers both. On any failure nothing is combined.
+ */
+async function combined(questions: string[]): Promise<string[]> {
+  if (questions.length < 2) return questions;
+  try {
+    const vectors = await embed(questions);
+    const covers = await Promise.all(questions.map((question, i) => Promise.all(questions.slice(0, i).map(async (earlier, j) =>
+      vectors[i].reduce((sum, x, k) => sum + x * vectors[j][k], 0) >= CLOSE
+      && (await judge({ question_1: earlier, question_2: question }, "Would one and the same answer from the institute fully answer both questions? Answer yes if they ask for the same thing in other words, or only the number in a what-if example differs. Answer no if they are about another class, course, subject, person, day, date or service.")) >= SAME))));
+    // Compared with the first of each group only, so that a chain of small steps can't join two different questions.
+    const groups: number[][] = [];
+    questions.forEach((_, i) => {
+      const group = groups.find(([first]) => covers[i][first]);
+      if (group) group.push(i);
+      else groups.push([i]);
+    });
+    return await Promise.all(groups.map(async (group) => {
+      if (group.length === 1) return questions[group[0]];
+      const { text } = await chat(generalPrompt, group.map((i) => questions[i]).join("\n")).catch(() => ({ text: "" }));
+      const general = text.trim().replace(/^Answer:\s*/i, "");
+      return /^[^\n]{5,200}\?$/.test(general) ? general : questions[group[0]];
+    }));
+  } catch {
+    return questions;
+  }
+}
 
 const callPrompt = `You read a phone call between a school's assistant and the person who answered, and report it to the teacher.
 Answer with exactly three rows and nothing else:
@@ -386,7 +456,7 @@ export async function readCall(lines: SpokenLine[], guardianName: string, brief:
     const { text } = await chat(callPrompt, conversation);
     const [, summary, questions, callBack] = text.trim().match(/^Summary:\s*(.+?)\s*\n\s*Questions:\s*(.+?)\s*(?:\n\s*Call back:\s*(.+))?$/) ?? [];
     if (!summary) throw new Error("The report came back in the wrong shape");
-    return { summary, callBack: callBack && HAS_WORDS.test(callBack) ? callBack.trim() : null, questions: questions.split("|").map((q) => q.trim()).filter((q) => HAS_WORDS.test(q)) };
+    return { summary, callBack: callBack && HAS_WORDS.test(callBack) ? callBack.trim() : null, questions: await combined(await stillOpen(conversation, listed(questions))) };
   };
   const [{ answers }, { summary, questions, callBack }] = await Promise.all([
     call<{ answers: Record<"right_person" | "delivered" | "needs_teacher" | "safety", { noul: number }> & { reply: { choice: ReplyType } } }>("/v2/systemone", {
@@ -446,7 +516,7 @@ export async function readEnquiry(lines: SpokenLine[], instituteInfo: string): P
     const { text } = await chat(enquiryPrompt, conversation);
     const [, summary, course, questions] = text.trim().match(/^Summary:\s*(.+?)\s*\n\s*Course:\s*(.+?)\s*\n\s*Questions:\s*(.+)/) ?? [];
     if (!summary) throw new Error("The report came back in the wrong shape");
-    return { summary, course: HAS_WORDS.test(course) ? course : null, questions: questions.split("|").map((q) => q.trim()).filter((q) => HAS_WORDS.test(q)) };
+    return { summary, course: HAS_WORDS.test(course) ? course : null, questions: await combined(await stillOpen(conversation, listed(questions))) };
   };
   const [{ answers }, said] = await Promise.all([
     call<{ answers: Record<"safety" | "upset" | "over_promise", { noul: number }> }>("/v2/systemone", {
@@ -467,3 +537,27 @@ export async function readEnquiry(lines: SpokenLine[], instituteInfo: string): P
   if (!Object.values(reading).every(Number.isFinite)) throw new SarvamError("Sarvam couldn’t check the enquiry.");
   return { ...reading, ...said };
 }
+
+export const EMBEDDING_MODEL = "embeddinggemma-2";
+
+/** One vector of length 1 for each question, in the same order. The docs ask for the prefix. */
+export async function embed(questions: string[]): Promise<number[][]> {
+  const { data } = await call<{ data: { index: number; embedding: number[] }[] }>("/v2/embeddings", { model: EMBEDDING_MODEL, input: questions.map((text) => `task: sentence similarity | query: ${text}`) });
+  const vectors = questions.map((_, i) => data.find(({ index }) => index === i)?.embedding);
+  if (!vectors.every((vector) => vector?.length)) throw new SarvamError("Sarvam couldn’t compare the questions.");
+  return vectors as number[][];
+}
+
+/** One yes-or-no decision, from 0 to 1. */
+async function judge(state: object, instructions: string) {
+  const { answers } = await call<{ answers: { result: { noul: number } } }>("/v2/systemone", { model: "sarvam-prism", state: JSON.stringify(state), questions: { result: { type: "noul", instructions } } });
+  if (!Number.isFinite(answers.result.noul)) throw new SarvamError("Sarvam couldn’t check the question.");
+  return answers.result.noul;
+}
+
+/** Whether a saved answer really answers a new question. Closeness can't tell Class 11 from Class 12. */
+export const fits = (question: string, saved: { question: string; answer: string }) =>
+  judge({ new_question: question, saved_question: saved.question, saved_answer: saved.answer }, "Does saved_answer, by itself, fully and correctly answer new_question? Answer no if new_question is about another class, course, subject, person, date or service than saved_question.");
+
+export const isGeneral = (question: string) =>
+  judge({ question }, "A caller asked an institute this question. Is it a general question, where the institute would give every family the same answer? Answer no if the answer depends on one particular child, family, payment, mark or request.");

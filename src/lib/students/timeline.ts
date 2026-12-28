@@ -2,6 +2,8 @@
 import { languages } from "../calls/parents.ts";
 import type { ItemKind, ReplyType } from "../calls/types.ts";
 import { all, one, type Row } from "../db.ts";
+import { getRecord, type TestRecord } from "../marks/marks.ts";
+import { heldAt, type TakenTest } from "../marks/types.ts";
 import { listApproved, listStudents } from "../notes/store.ts";
 import type { Note, Student } from "../notes/types.ts";
 
@@ -25,7 +27,9 @@ export type Timeline = {
   student: Student;
   /** Never the phone number or PIN. */
   guardian: { name: string; language: string } | null;
-  timeline: ({ kind: "note"; at: string; note: Note } | CallEntry)[];
+  timeline: ({ kind: "note"; at: string; note: Note } | { kind: "test"; at: string; taken: TakenTest } | CallEntry)[];
+  /** All their tests, with what is coming. */
+  record: TestRecord;
 };
 
 function readConversation(transcript: unknown) {
@@ -78,10 +82,13 @@ export function getTimeline(studentId: number): Timeline | null {
   const student = listStudents().find((s) => s.id === studentId);
   if (!student) return null;
   const guardian = one("SELECT g.name, g.language FROM guardians g JOIN students s ON s.guardian_id = g.id WHERE s.id = ?", studentId);
+  const record = getRecord(student);
+  const tests = record.taken.map((taken) => ({ kind: "test" as const, at: heldAt(taken.test), taken }));
   const notes = listApproved().filter((note) => note.studentId === studentId).map((note) => ({ kind: "note" as const, at: note.createdAt, note }));
   return {
     student,
     guardian: guardian ? { name: String(guardian.name), language: languages[guardian.language as keyof typeof languages] } : null,
-    timeline: [...notes, ...listCalls(studentId)].sort((a, b) => b.at.localeCompare(a.at)),
+    record,
+    timeline: [...notes, ...tests, ...listCalls(studentId)].sort((a, b) => b.at.localeCompare(a.at)),
   };
 }

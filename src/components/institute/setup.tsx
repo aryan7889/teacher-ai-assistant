@@ -8,7 +8,7 @@ import { boxes, kindLabels, MAX_BOX, required, sampleDetails, type Box, type Ins
 
 type Form = Omit<InstituteDetails, "kind"> & { kind: InstituteKind | null };
 
-const empty: Form = { kind: null, name: "", timings: "", courses: "", fees: "", scholarships: "", admission: "", neverSay: "" };
+const empty: Form = { kind: null, name: "", timings: "", courses: "", fees: "", scholarships: "", admission: "", results: "", teachers: "", achievements: "", other: "", neverSay: "" };
 const questions: Record<Box, { hint: string; speak: boolean }> = {
   name: { hint: "The name callers know.", speak: false },
   timings: { hint: "When are you open?", speak: true },
@@ -16,6 +16,10 @@ const questions: Record<Box, { hint: string; speak: boolean }> = {
   fees: { hint: "Type the exact amount for each course. Fees can’t be spoken, because a number could be misheard.", speak: false },
   scholarships: { hint: "Who can get one, and how?", speak: true },
   admission: { hint: "What should a new student do first?", speak: true },
+  results: { hint: "Type last year’s results with the year and the number of students. Leave out students’ names.", speak: false },
+  teachers: { hint: "Who teaches what, what did they study, where are they from, and how long have they taught?", speak: true },
+  achievements: { hint: "Awards, olympiads, and how long you have been open.", speak: true },
+  other: { hint: "Batch size, doubt classes, how often you hold tests, study material, transport.", speak: true },
   neverSay: { hint: "What must the assistant never talk about or promise?", speak: true },
 };
 const field = "mt-2 w-full rounded-2xl border border-ink/25 bg-white px-4 py-3 text-lg leading-relaxed";

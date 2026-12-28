@@ -46,6 +46,7 @@ Changing anything here follows the [change rule](INTEGRATION_PLAN.md#4-changing-
 | [`POST /api/messages`](#post-apimessages) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/{id}/approve`](#post-apimessagesidapprove) | Teacher | Built | aryan7889 | School message |
 | [`POST /api/messages/dictate`](#post-apimessagesdictate) | Teacher | Built | aryan7889 | School message |
+| [`GET`, `POST /api/tests`; `PUT`, `DELETE /api/tests/{id}`](#get-apitests) | Teacher | Built | shresthachawla13, aryan7889 reviews | Tests and marks |
 | [`GET`, `PUT /api/institute`](#get-apiinstitute) | Teacher | Built | aryan7889 | Institute details |
 | [`POST /api/institute/approve`](#post-apiinstituteapprove) | Teacher | Built | aryan7889 | Institute details |
 | [`POST /api/parent/pair`](#post-apiparentpair) | Public | Built, not in the spec | shresthachawla13 | Parent Phone |
@@ -132,7 +133,8 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
   {
     student: Student;
     guardian: { name: string; language: string } | null;   // never the phone or PIN
-    timeline: ({ kind: "note"; at: string; note: Note } | CallEntry)[];   // approved notes only, newest first
+    timeline: ({ kind: "note"; at: string; note: Note } | { kind: "test"; at: string; taken: TakenTest } | CallEntry)[];   // approved notes only, newest first
+    record: TestRecord;   // tests taken, coming, and not marked yet
   }
   ```
 - `CallEntry` is in `src/lib/students/timeline.ts`: `summary` and `replyType` (null when nobody answered), `delivered`, `topics`, `questions` and `conversation`. Topics and questions are only this student's, not a brother's or sister's.
@@ -175,14 +177,20 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 - `?for=institute` only changes the sample sentence that practice mode returns.
 - **Errors:** 400 empty, 413 too long, 415, 422 no speech heard, 502 Sarvam failed.
 
+### GET /api/tests
+- **Response:** `ClassTest[]`, as in `src/lib/marks/types.ts`, newest first. `POST` adds a test and answers 201. `PUT` and `DELETE /api/tests/{id}` change and delete one. All need the teacher password.
+- **Request** for `POST` and `PUT`: `TestInput`: `{ name, subject, kind: "chapter" | "full", heldOn: "2027-01-04", startsAt: "15:00" | null, parts: { chapter, max }[], results: { studentId, marks: number[] | null }[] }`. Null marks mean absent. The screen sends it only after the teacher has read it back.
+- **Errors:** 400 with the reason, for example marks above the full marks, marks for a coming test, or a student's name in the title. 404.
+- `call_brief` ends with each child's test record. The app works out totals, percentages and changes, never a model.
+
 ### GET /api/institute
 - **Response:** `Institute`, as in `src/lib/institute/types.ts`: `{ draft, approved, approvedAt, waiting }`. `draft` and `approved` are `InstituteDetails` or null. `waiting` means that the draft differs from the approved text.
 
 ### PUT /api/institute
 - Saves a draft. The approved text stays in use.
-- **Request:** `InstituteDetails`: `{ kind: "school" | "coaching", name, timings, courses, fees, scholarships, admission, neverSay }`, all text. A missing box counts as empty.
+- **Request:** `InstituteDetails`: `{ kind: "school" | "coaching", name, timings, courses, fees, scholarships, admission, results, teachers, achievements, other, neverSay }`, all text. A missing box counts as empty.
 - **Response:** `Institute`. Line breaks become one line, with a semicolon where needed.
-- **Errors:** 400 for more than 300 characters in a box, more than 250 words in total, or a missing required box: `name`, and for coaching also `courses` and `fees`. Text is never shortened.
+- **Errors:** 400 for more than 500 characters in a box, more than 600 words in total, or a missing required box: `name`, and for coaching also `courses` and `fees`. Text is never shortened.
 
 ### POST /api/institute/approve
 - **Request:** the `InstituteDetails` that the owner has just read.

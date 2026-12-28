@@ -212,7 +212,7 @@ From spec 12. "Passes" means an automated test passes in practice mode.
 | Kabir's parent calls first | Delivered items leave the list | aryan7889 | Passes |
 | "I already paid" | Teacher is told | shresthachawla13 | Passes |
 | Wrong person answers | Nothing shared, not delivered | shresthachawla13 | Not delivered: passes. Nothing shared: test with the real agent |
-| Parent asks something unknown | Question saved, no guess | shresthachawla13 | Saved: passes. No guess: test with the real agent |
+| Parent asks something unknown | Question saved, no guess | shresthachawla13 | Passes, also with the real agent on Dec 28 |
 | Five wrong PINs | Locked for 15 minutes | shresthachawla13 | Passes |
 | Call proxy without a valid token | Rejected | shresthachawla13 | Passed, Dec 26 |
 
@@ -250,7 +250,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | Recording to approved notes, practice mode | aryan7889 | COMPLETED | None | 17 tests pass |
 | Team plan | shresthachawla13 | COMPLETED | None | aryan7889 approves, merged |
 | Real recording test | shresthachawla13 | IN PROGRESS | Sarvam key | Five students, five right notes |
-| Both agents created | shresthachawla13 | IN PROGRESS | Sarvam key | IDs work in a call |
+| All three agents created | shresthachawla13 | IN REVIEW. Real calls to the inbound and enquiry agents worked on Dec 28 | Sarvam key | `node scripts/check-agents.mjs` says READY, and IDs work in a call |
 | Real call test, D5 answered | shresthachawla13 | IN REVIEW | Agents | The agent says the test variable |
 | App online | aryan7889 | IN PROGRESS: online on Railway from `main`. Still to try: microphone, and data after an update | T2 | Microphone works, data survives a restart |
 | **Phase 1** | | | | |
@@ -269,7 +269,7 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | `finishCall` and stuck calls | aryan7889 | IN REVIEW | Call list | No call stays `in_call` |
 | Ringing, answer, complete, results | shresthachawla13 | IN REVIEW | D1, `finishCall`, password check | Wrong person: nothing delivered |
 | Parent Phone screen | shresthachawla13 | IN REVIEW | `startCall` | Ring, Answer, End, captions |
-| Real engine and proxy | shresthachawla13 | IN PROGRESS: built, one real call still to try | Real call test | No token, no call |
+| Real engine and proxy | shresthachawla13 | IN REVIEW. Real calls made on Dec 26 and 28 | Real call test | No token, no call |
 | Report API and screen | aryan7889, taken over Dec 27 | IN REVIEW | `finishCall` | Kabir's reply is shown |
 | **Phase 4** | | | | |
 | `dictate` | aryan7889 | IN REVIEW | None | Spoken message becomes text |
@@ -281,9 +281,11 @@ Update your own rows in the same pull request as the work. Statuses: NOT STARTED
 | **Phase 5** | | | | |
 | Every check in section 6 on the online app | aryan7889 | NOT STARTED | Phase 4 | All rows pass |
 | Error states and accessibility | aryan7889 | NOT STARTED | Phase 4 | Usable by keyboard and at 390 pixels wide |
-| Hindi calls | shresthachawla13 | NOT STARTED | Real engine | One full call in Hindi |
+| Hindi calls | shresthachawla13 | IN REVIEW. Full Hindi calls worked: outbound on Dec 26, inbound on Dec 28. The outbound agent has changed since its call, so try it once more | Real engine | One full call in Hindi |
 | README with diagram | aryan7889 | NOT STARTED | None | A new person can run the app |
-| Try with five people | shresthachawla13 | NOT STARTED | App online | Fixes listed and done |
+| Tests, marks and student record | shresthachawla13, in aryan7889's files: `db.ts`, `proxy.ts`, `site.ts`, student pages, Home. aryan7889 must approve | IN REVIEW. Not tried in a real call | Database | A parent hears marks, change, and coming chapters |
+| Results, teachers and achievements for enquiries | shresthachawla13, in aryan7889's files: `src/lib/institute/`, setup screen. aryan7889 must approve | IN REVIEW. Not tried in a real call | Institute details | The enquiry agent answers a new parent's first questions |
+| Try with five people | shresthachawla13 | IN PROGRESS: sheet ready in [PEOPLE_TEST.md](docs/PEOPLE_TEST.md) | App online | Fixes listed and done |
 | Demo video, backup, submission | shresthachawla13 | NOT STARTED | All checks | Submission confirmed |
 
 **Using an AI assistant?** Start with: "Read TEAM_WORK_DISTRIBUTION.md and the files in docs/. I am `<your GitHub name>`. Only edit files I own. Build `<task from section 9>`, then run `npm test` and `npm run build`."

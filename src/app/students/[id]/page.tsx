@@ -1,9 +1,10 @@
-import { ArrowLeft, NotebookPen, PhoneCall, PhoneIncoming, PhoneMissed } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, NotebookPen, PhoneCall, PhoneIncoming, PhoneMissed } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Conversation } from "@/components/calls/conversation";
+import { Record, TestResult } from "@/components/marks/record";
 import { AppHeader } from "@/components/notes/app-header";
 import { replyLabels } from "@/lib/calls/labels";
 import { day, tagLabel } from "@/lib/notes/labels";
@@ -21,7 +22,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
   await connection();
   const data = getTimeline(Number((await params).id));
   if (!data) notFound();
-  const { student, guardian, timeline } = data;
+  const { student, guardian, timeline, record } = data;
   const notes = timeline.flatMap((entry) => (entry.kind === "note" ? [entry.note] : []));
   return (
     <div className="on-light min-h-svh">
@@ -32,17 +33,18 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
         <p className="mt-3 text-lg text-ink-soft">
           {[student.className ?? (student.rollNo ? `Roll number ${student.rollNo}` : null), guardian ? `Parent: ${guardian.name}, speaks ${guardian.language}` : "No parent saved, so nobody can be called"].filter(Boolean).join(" · ")}
         </p>
-        {!timeline.length && <p className="mt-10 text-lg">Nothing yet. Feedback you approve and calls to the parent appear here.</p>}
+        <Record record={record} />
+        {!timeline.length && <p className="mt-10 text-lg">Nothing yet. Test marks, feedback you approve and calls to the parent appear here.</p>}
         <ol className="mt-10">
           {timeline.map((entry, i) => {
-            const Icon = entry.kind === "note" ? NotebookPen : entry.summary === null ? PhoneMissed : entry.incoming ? PhoneIncoming : PhoneCall;
+            const Icon = entry.kind === "note" ? NotebookPen : entry.kind === "test" ? ClipboardCheck : entry.summary === null ? PhoneMissed : entry.incoming ? PhoneIncoming : PhoneCall;
             return (
-              <li key={entry.kind === "note" ? `note-${entry.note.id}` : `call-${entry.callId}-${entry.at}`} className="relative grid grid-cols-[2.75rem_1fr] gap-x-4 pb-9 sm:gap-x-6">
+              <li key={entry.kind === "note" ? `note-${entry.note.id}` : entry.kind === "test" ? `test-${entry.taken.test.id}` : `call-${entry.callId}-${entry.at}`} className="relative grid grid-cols-[2.75rem_1fr] gap-x-4 pb-9 sm:gap-x-6">
                 {i < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 left-[1.3125rem] top-11 w-0.5 bg-ink/10" />}
-                <span aria-hidden className={`grid size-11 place-items-center rounded-full ${entry.kind === "note" ? "bg-sun-light" : "bg-ink text-white"}`}><Icon className="size-5" /></span>
+                <span aria-hidden className={`grid size-11 place-items-center rounded-full ${entry.kind === "note" ? "bg-sun-light" : entry.kind === "test" ? "bg-blazer text-white" : "bg-ink text-white"}`}><Icon className="size-5" /></span>
                 <div className="min-w-0 pt-1.5">
-                  <p className="text-ink-soft"><time dateTime={entry.at}>{day(entry.at)}, {time(entry.at)}</time></p>
-                  {entry.kind === "note" ? <Feedback note={entry.note} all={notes} /> : <Call call={entry} />}
+                  <p className="text-ink-soft"><time dateTime={entry.at}>{day(entry.at)}{(entry.kind !== "test" || entry.taken.test.startsAt) && `, ${time(entry.at)}`}</time></p>
+                  {entry.kind === "note" ? <Feedback note={entry.note} all={notes} /> : entry.kind === "test" ? <TestResult taken={entry.taken} /> : <Call call={entry} />}
                 </div>
               </li>
             );

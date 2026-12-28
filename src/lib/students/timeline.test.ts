@@ -39,7 +39,7 @@ test("feedback and replies are in one list, newest first, without the parent's n
   send([KABIR]);
   call(1, { questions: [{ studentId: KABIR, text: "Can I pay online?" }] });
   const result = getTimeline(KABIR)!;
-  assert.deepEqual(result.timeline.map((e) => e.kind), ["call", "note"]);
+  assert.deepEqual(result.timeline.map((e) => e.kind).filter((kind) => kind !== "test"), ["call", "note"]);
   assert.deepEqual(result.guardian, { name: "Farah Khan", language: "English" });
   const [entry] = calls(KABIR);
   assert.deepEqual([entry.summary, entry.delivered, entry.topics, entry.questions], ["Will pay on Monday.", true, [{ kind: "message", text: "The fee is pending." }], [{ text: "Can I pay online?", answer: null }]]);
@@ -51,7 +51,7 @@ test("only approved feedback is shown", () => {
   const note = { studentId: KABIR, heardName: "Kabir", summary: "Said he is unsafe.", strengths: [], improvements: [], issueTags: [], quotes: [], attention: 4, safety: 0.9, supported: 1, studentSure: true, textSure: true };
   store.addNote(null, { ...note, status: "teacher_only" });
   store.addNote(null, { ...note, status: "draft" });
-  assert.equal(getTimeline(KABIR)!.timeline.length, 1);
+  assert.equal(getTimeline(KABIR)!.timeline.filter((e) => e.kind === "note").length, 1);
 });
 
 test("a brother's topic and question stay on his own page", () => {
@@ -76,6 +76,13 @@ test("a parent who never answered is shown, and a waiting call is not", () => {
   assert.equal(calls(KABIR).length, 0);
   run("UPDATE call_jobs SET status = 'no_answer', started_at = ?", at(5).toISOString());
   assert.deepEqual(calls(KABIR).map((c) => c.summary), [null]);
+});
+
+test("tests that were held are in the timeline by date, and coming ones are not", () => {
+  const { timeline, record } = getTimeline(KABIR)!;
+  assert.deepEqual(timeline.map((e) => e.at), timeline.map((e) => e.at).toSorted().reverse());
+  assert.equal(timeline.filter((e) => e.kind === "test").length, 5);
+  assert.equal(record.coming.length, 2);
 });
 
 test("an unknown student has no timeline", () => {

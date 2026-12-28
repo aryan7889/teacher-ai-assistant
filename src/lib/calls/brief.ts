@@ -12,7 +12,8 @@ function dateAndTime(iso: string) {
   const time = new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
   return time === "00:00" ? date(iso) : `${date(iso)} at ${time}`;
 }
-const sentence = (text: string) => (/[.?!।]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+/** Ends with a full stop, unless it already ends like a sentence. */
+export const sentence = (text: string) => (/[.?!।]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
 type Line = { label: string; text: string; optional?: boolean };
 

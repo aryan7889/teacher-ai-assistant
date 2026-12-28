@@ -1,7 +1,8 @@
 /** Gets the address for one real call. The key is added here and never reaches the browser. */
 import type { CallDirection } from "../../calls/types.ts";
 import { one } from "../../db.ts";
-import { agentIds, realCalls, sessionCall } from "./session.ts";
+import { sessionEnquiry } from "../../enquiries/enquiries.ts";
+import { agentIds, realCalls, sessionCall, type CallKind } from "./session.ts";
 
 const UPSTREAM = "https://apps.sarvam.ai/api/app-runtime/";
 /** Enough to reconnect, too few to run up a bill with one token. */
@@ -10,11 +11,18 @@ const given = new Map<string, number>();
 
 const refuse = (error: string, status: number) => Response.json({ error }, { status });
 
+/** Which agent this token may talk to. Null when its call has ended, or it was never ours. */
+function kindOf(token: string): CallKind | null {
+  const callJobId = sessionCall(token);
+  if (callJobId !== null) return one("SELECT direction FROM call_jobs WHERE id = ?", callJobId)!.direction as CallDirection;
+  return sessionEnquiry(token) === null ? null : "enquiry";
+}
+
 /** Passes on the one request the voice package makes, for a call that is going on, to our own agent. */
 export async function signedAddress(token: string, path: string, query: URLSearchParams): Promise<Response> {
-  const callJobId = sessionCall(token);
-  if (callJobId === null) return refuse("This call has ended.", 401);
-  const ids = realCalls() ? agentIds(one("SELECT direction FROM call_jobs WHERE id = ?", callJobId)!.direction as CallDirection) : null;
+  const kind = kindOf(token);
+  if (kind === null) return refuse("This call has ended.", 401);
+  const ids = realCalls() ? agentIds(kind) : null;
   const ours = ids && `orgs/${ids.orgId}/workspaces/${ids.workspaceId}/apps/${ids.appId}/url`;
   if (!ours || path !== ours || query.get("interaction_type") !== "call") return refuse("Only the address of this call can be asked for.", 404);
   const key = process.env.SARVAM_VOICE_API_KEY?.trim();

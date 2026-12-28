@@ -1,6 +1,7 @@
 /** What the teacher sees first: who needs them, and what is unfinished. The report can use `listNeedsYou` too, so both show the same number. */
 import { listQueue } from "../calls/queue.ts";
 import { all, one, run } from "../db.ts";
+import { listToCallBack } from "../enquiries/enquiries.ts";
 import { listMessages } from "../messages/messages.ts";
 import { view } from "../notes/pipeline.ts";
 import { listPersonal, listRecordings, listStudents } from "../notes/store.ts";
@@ -20,7 +21,7 @@ export type NeedsYou = {
   reason: string;
   questions: { id: number; text: string }[];
 };
-export type Unfinished = { kind: "recording"; id: number; createdAt: string; todo: string } | { kind: "messages"; count: number } | { kind: "calls"; count: number };
+export type Unfinished = { kind: "recording"; id: number; createdAt: string; todo: string } | { kind: "messages"; count: number } | { kind: "calls" | "enquiries"; count: number };
 
 /** How many unfinished recordings Home shows. Older ones are on the class page. */
 const RECORDINGS = 3;
@@ -80,5 +81,6 @@ export function listUnfinished(now = new Date()): Unfinished[] {
   }).slice(0, RECORDINGS);
   const drafts = listMessages().filter((m) => m.status === "draft").length;
   const waiting = listQueue(now).filter((c) => c.status === "waiting").length;
-  return [...recordings, ...(drafts ? [{ kind: "messages" as const, count: drafts }] : []), ...(waiting ? [{ kind: "calls" as const, count: waiting }] : [])];
+  const callBack = listToCallBack(now).length;
+  return [...recordings, ...(drafts ? [{ kind: "messages" as const, count: drafts }] : []), ...(waiting ? [{ kind: "calls" as const, count: waiting }] : []), ...(callBack ? [{ kind: "enquiries" as const, count: callBack }] : [])];
 }

@@ -12,6 +12,9 @@ const messages = await import("../../messages/messages.ts");
 const { listNeedsYou } = await import("../../home/home.ts");
 const { getReport } = await import("../../report/report.ts");
 const { getTimeline } = await import("../../students/timeline.ts");
+const institute = await import("../../institute/institute.ts");
+const { sampleDetails } = await import("../../institute/types.ts");
+const { countWords, MAX_WORDS } = await import("../../calls/brief.ts");
 const { answerCall, callIn, sessionCall } = await import("./session.ts");
 const { completeCall } = await import("./results.ts");
 const { signedAddress } = await import("./signed-address.ts");
@@ -61,6 +64,59 @@ test("Kabir's parent calls first: they hear everything and leave the call list",
   assert.equal(queue.listQueue().length, 0);
   const report = getReport();
   assert.deepEqual([report.reached, report.waiting, report.replies[0].incoming, report.replies[0].readOn], [1, 0, true, KABIR]);
+});
+
+test("both kinds of call get the approved institute details, never the draft", () => {
+  send([KABIR, DEV]);
+  const before = open(FARAH).agent.variables;
+  assert.deepEqual([before.institute_name, before.institute_info], ["your institute", institute.NOTHING_APPROVED]);
+
+  institute.saveDraft(sampleDetails);
+  assert.equal(open(FARAH).agent.variables.institute_info, institute.NOTHING_APPROVED);
+  institute.approve(sampleDetails);
+  institute.saveDraft({ ...sampleDetails, name: "Draft Centre", fees: "Class 11: 99,000 rupees." });
+
+  const incoming = open(FARAH).agent.variables;
+  const [ringing] = queue.startCalls().started.filter((id) => one("SELECT guardian_id FROM call_jobs WHERE id = ?", id)!.guardian_id === MEERA);
+  const outgoing = answerCall(ringing, MEERA);
+  assert.ok(typeof outgoing === "object");
+  for (const variables of [incoming, outgoing.agent.variables]) {
+    assert.equal(variables.institute_name, "Demo Coaching Centre");
+    assert.equal(variables.institute_info, institute.getInstituteInfo());
+    assert.match(variables.institute_info, /24,000/);
+    assert.doesNotMatch(JSON.stringify(variables), /99,000|Draft Centre/);
+  }
+});
+
+test("institute details leave the brief alone: only their own child, under 150 words", () => {
+  send([KABIR, DEV]);
+  const before = open(FARAH).agent.variables.call_brief;
+  institute.saveDraft(sampleDetails);
+  institute.approve(sampleDetails);
+  const { call_brief } = open(FARAH).agent.variables;
+  assert.equal(call_brief, before);
+  assert.match(call_brief, /Kabir/);
+  assert.doesNotMatch(call_brief, /Dev|Sara|Aman|24,000/);
+  assert.ok(countWords(call_brief) < MAX_WORDS);
+});
+
+test("a fee question answered from the details is not left for the teacher, but whether they paid is", async () => {
+  institute.saveDraft(sampleDetails);
+  institute.approve(sampleDetails);
+  const texts = () => all("SELECT text FROM questions ORDER BY id").map((q) => q.text);
+  const call = open(FARAH);
+  const lines = spoken(call);
+  assert.ok(lines.some(({ role, content }) => role === "bot" && content === sampleDetails.fees), "the exact approved fees");
+  await completeCall(call.callJobId, lines);
+  assert.deepEqual(texts(), []);
+  assert.equal(getReport().replies[0].replyType, "agreed", "an answered question doesn't hide what the parent agreed to");
+
+  const second = open(FARAH);
+  await completeCall(second.callJobId, [
+    { role: "user", content: "What is the Class 11 fee?" }, { role: "bot", content: "24,000 rupees a year." },
+    { role: "user", content: "Did my fee payment arrive?" }, { role: "bot", content: "I don't have that information. I'll pass your question to the teacher." },
+  ]);
+  assert.deepEqual(texts(), ["Did my fee payment arrive?"]);
 });
 
 test("hanging up straight away keeps the message in the call list", async () => {

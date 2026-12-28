@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const result = callIn(Number(parent.id));
   if (result === "talking") return problem("You are already on a call. End it first, or wait a few minutes and try again.", 409);
   if (result === "busy") return problem("All lines are busy. Please try again in a few minutes.", 503);
-  if (result === "too_many") return problem("You have called many times today. Please try again tomorrow, or contact the school.", 429);
+  if (result === "too_many") return problem("You have called many times today. Please try again tomorrow, or contact your child’s teacher.", 429);
   if (result === "unready") return problem("Calling the assistant isn’t set up yet.", 503);
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,5 +1,7 @@
 /** Stands in for Sarvam in practice mode: an invented class, no network, no credits. */
-import type { CallReading, SpokenLine } from "../voice/server/results.ts";
+import type { EnquiryReading } from "../enquiries/enquiries.ts";
+import type { CallReading } from "../voice/server/results.ts";
+import { promisedQuestions, type SpokenLine } from "../voice/server/transcript.ts";
 import type { Scores, SplitEntry, SpokenEntry } from "./types.ts";
 
 type Sample = { line: string; student_id: number | null; heard_name: string; summary: string; strengths?: string[]; improvements?: string[]; issue_tags?: string[]; scores: Scores };
@@ -40,13 +42,35 @@ export async function write(_name: string, quotes: string[]): Promise<Pick<Split
 
 export async function score(note: Pick<SplitEntry, "summary" | "strengths" | "improvements">, quotes: string[]): Promise<Scores> {
   const known = samples.find((s) => quotes.includes(s.line))?.scores ?? { attention: 2, safety: 0, supported: 0.9 };
-  const worrying = /\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i.test([note.summary, ...note.strengths, ...note.improvements].join(" "));
+  const worrying = HARM.test([note.summary, ...note.strengths, ...note.improvements].join(" "));
   return { ...known, safety: worrying ? 0.95 : known.safety };
 }
 
-export async function dictate(_audio?: Uint8Array, _type?: string, _names?: string[]) {
+export async function dictate(forInstitute = false) {
   await pause();
+  if (forInstitute) return "The Class 11 Science batch is Monday to Friday, 4 pm to 6 pm.";
   return "The board exam fee is pending. Please pay it by Monday.";
+}
+
+const HARM = /\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i;
+const UPSET = /angry|unfair|upset/i;
+
+/** Judges a practice enquiry by a few key words. */
+export async function readEnquiry(lines: SpokenLine[], instituteInfo: string): Promise<EnquiryReading> {
+  await pause();
+  const caller = lines.filter((line) => line.role !== "bot").map((line) => line.content);
+  const said = (words: RegExp) => caller.some((text) => words.test(text));
+  const courses = instituteInfo.match(/^Courses and batches: (.+)/m)?.[1] ?? "";
+  const named = (text: string) => text.match(/\bclass \d+( science| commerce| arts)?/i)?.[0];
+  const course = named(caller.join(" ")) ?? (said(/\bthe first one\b/i) ? named(courses) ?? courses.split(/[,.]/)[0] : null) ?? null;
+  return {
+    safety: said(HARM) ? 0.95 : 0.01,
+    upset: said(UPSET) ? 0.95 : 0.02,
+    overPromise: lines.some((line) => line.role === "bot" && /\bI promise\b|\bguaranteed?\b|\bis confirmed\b/i.test(line.content)) ? 0.95 : 0.03,
+    summary: course ? `Asked about ${course}.` : "Asked about the institute.",
+    course,
+    questions: promisedQuestions(lines, "team"),
+  };
 }
 
 /** Judges a practice call by a few key words. */
@@ -55,13 +79,15 @@ export async function readCall(lines: SpokenLine[], guardianName: string, _brief
   const parent = lines.filter((line) => line.role !== "bot").map((line) => line.content);
   const said = (words: RegExp) => parent.some((text) => words.test(text));
   const rightPerson = incoming || (said(/^(yes|speaking)\b/i) && !said(/wrong number|not (here|home|the parent|(his|her) (mother|father|parent))/i));
-  const questions = rightPerson ? parent.filter((text) => text.endsWith("?")) : [];
-  const reply = said(/angry|unfair|upset/i) ? "upset" : said(/already (paid|done|did)/i) ? "already_done" : questions.length ? "asked_question" : rightPerson && said(/\bwe will\b/i) ? "agreed" : "unclear";
+  const asked = rightPerson ? lines.flatMap((line, i) => (line.role !== "bot" && line.content.endsWith("?") ? [{ text: line.content, next: lines[i + 1] }] : [])) : [];
+  // Answered when the assistant replied with anything but its promise to ask the teacher.
+  const questions = asked.filter(({ next }) => next?.role !== "bot" || /\bquestion\b.*\bteacher\b/i.test(next.content)).map(({ text }) => text);
+  const reply = said(UPSET) ? "upset" : said(/already (paid|done|did)/i) ? "already_done" : questions.length ? "asked_question" : rightPerson && said(/\bwe will\b/i) ? "agreed" : asked.length ? "asked_question" : "unclear";
   return {
     rightPerson: rightPerson ? 0.95 : 0.05,
     delivered: rightPerson && lines.filter((line) => line.role === "bot").length > 1 ? 0.95 : 0.05,
     needsTeacher: 0.1,
-    safety: said(/\b(hurt|hurting|hit|hits|abuse|bully|bullied|bullying|unsafe|afraid|ill|sick|injured)\b/i) ? 0.95 : 0.01,
+    safety: said(HARM) ? 0.95 : 0.01,
     reply,
     summary: rightPerson ? `${guardianName} said: ${parent.at(-1)}` : "Somebody else answered the phone.",
     questions,

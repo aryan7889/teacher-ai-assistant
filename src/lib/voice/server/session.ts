@@ -1,17 +1,23 @@
 /** Answering a call. The session token works for that one call, and only its hash is stored. */
 import { createHash, randomBytes } from "node:crypto";
 import { getBrief } from "../../calls/brief.ts";
+import { linesInUse } from "../../calls/lines.ts";
 import { languages, type Language } from "../../calls/parents.ts";
 import { isTalking, markAnswered, openIncomingCall, releaseStale, ringingCall } from "../../calls/queue.ts";
 import { MAX_LINES, maxCallSeconds, maxIncomingPerDay } from "../../calls/settings.ts";
 import type { CallDirection } from "../../calls/types.ts";
 import { one, transaction, type Row } from "../../db.ts";
+import { instituteVariables } from "../../institute/institute.ts";
 import { practiceMode } from "../../notes/config.ts";
 import type { AgentSettings, CallEngine } from "../client/types.ts";
 
 export type AnsweredCall = { sessionToken: string; direction: CallDirection; engine: CallEngine; maxSeconds: number; agent: AgentSettings };
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+/** An enquiry comes from somebody who is not a parent yet. */
+export type CallKind = CallDirection | "enquiry";
+const agentSettings: Record<CallKind, string> = { outgoing: "SARVAM_OUTBOUND_APP_ID", incoming: "SARVAM_INBOUND_APP_ID", enquiry: "SARVAM_ENQUIRY_APP_ID" };
+
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const setting = (name: string) => process.env[name]?.trim() ?? "";
 export const bearer = (request: Request) => request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1] ?? "";
 
@@ -21,21 +27,22 @@ export const bearer = (request: Request) => request.headers.get("authorization")
  */
 export const realCalls = () => !practiceMode() || (process.env.REAL_CALLS?.trim().toLowerCase() === "true" && process.env.NODE_ENV !== "production");
 
-/** One agent calls parents, the other answers them. Null when a setting is missing. */
-export function agentIds(direction: CallDirection) {
-  const appId = setting(direction === "incoming" ? "SARVAM_INBOUND_APP_ID" : "SARVAM_OUTBOUND_APP_ID");
+/** One agent calls parents, one answers them, and one answers enquiries. Null when a setting is missing. */
+export function agentIds(kind: CallKind) {
+  const appId = setting(agentSettings[kind]);
   const ids = { orgId: setting("SARVAM_ORG_ID"), workspaceId: setting("SARVAM_WORKSPACE_ID"), appId };
   return Object.values(ids).every(Boolean) ? ids : null;
 }
 
-const idsFor = (direction: CallDirection) => (realCalls() ? agentIds(direction) : { orgId: "", workspaceId: "", appId: "" });
-const newToken = () => randomBytes(32).toString("base64url");
+export const callEngine = (): CallEngine => (realCalls() ? "voice_agents" : "mock");
+export const idsFor = (kind: CallKind) => (realCalls() ? agentIds(kind) : { orgId: "", workspaceId: "", appId: "" });
+export const newToken = () => randomBytes(32).toString("base64url");
 const answered = (sessionToken: string, direction: CallDirection, ids: { orgId: string; workspaceId: string; appId: string }, parent: Row, brief: string): AnsweredCall => ({
   sessionToken,
   direction,
-  engine: realCalls() ? "voice_agents" : "mock",
+  engine: callEngine(),
   maxSeconds: maxCallSeconds(),
-  agent: { ...ids, language: languages[parent.language as Language], variables: { guardian_name: String(parent.name), call_brief: brief } },
+  agent: { ...ids, language: languages[parent.language as Language], variables: { guardian_name: String(parent.name), call_brief: brief, ...instituteVariables() } },
 });
 
 /**
@@ -63,8 +70,7 @@ export function callIn(guardianId: number, now = new Date()): (AnsweredCall & { 
     releaseStale(now);
     if (isTalking(guardianId)) return "talking";
     // Their own unfinished call ends when this one starts, so it takes no line.
-    const lines = Number(one("SELECT count(*) AS n FROM call_jobs WHERE status = 'in_call' AND guardian_id <> ?", guardianId)!.n);
-    if (lines >= MAX_LINES) return "busy";
+    if (linesInUse(now, guardianId) >= MAX_LINES) return "busy";
     const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
     const calls = Number(one("SELECT count(*) AS n FROM call_jobs WHERE guardian_id = ? AND direction = 'incoming' AND started_at > ?", guardianId, dayAgo)!.n);
     if (realCalls() && calls >= maxIncomingPerDay()) return "too_many";

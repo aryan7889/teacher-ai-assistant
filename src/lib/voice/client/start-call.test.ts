@@ -7,6 +7,8 @@ import type { AgentSettings } from "./types.ts";
 const variables = {
   guardian_name: "Farah Khan",
   call_brief: "Parent: Farah Khan.\nKabir Khan, feedback from 26 December: Forgot the test again. Needs to revise chapter 4.\nSchool message for Kabir Khan: The fee is due on 30 December.",
+  institute_name: "Demo Coaching Centre",
+  institute_info: "Institute: Demo Coaching Centre.\nFees: Class 11 Science: 24,000 rupees a year.\nNever say: Do not promise a rank.",
 };
 const agent: AgentSettings = { orgId: "", workspaceId: "", appId: "", language: "English", variables };
 
@@ -52,9 +54,20 @@ test("every point of the brief is said word for word", () => {
 });
 
 test("with nothing in the brief, nothing is made up", () => {
-  const script = mockScript({ guardian_name: "Farah Khan", call_brief: "Parent: Farah Khan." });
+  const script = mockScript({ ...variables, call_brief: "Parent: Farah Khan." });
   assert.deepEqual(script.map(([role]) => role), ["user", "bot"]);
   assert.match(script[1][1], /teacher will call you back/);
+});
+
+test("a parent who calls in asks about fees, and hears the approved words", () => {
+  for (const call_brief of [variables.call_brief, "Parent: Farah Khan."]) {
+    const script = mockScript({ ...variables, call_brief }, true);
+    const at = script.findIndex(([, content]) => content === "What are the fees?");
+    assert.deepEqual(script[at + 1], ["bot", "Class 11 Science: 24,000 rupees a year."]);
+    assert.ok(!script.some(([, content]) => content.includes("rank")), "the limits are not read out");
+  }
+  const unknown = mockScript({ ...variables, institute_info: "No institute details have been approved." }, true);
+  assert.ok(![...unknown, ...mockScript(variables)].some(([, content]) => content === "What are the fees?"));
 });
 
 test("stop() ends the call at once, and only once", () => {
@@ -90,3 +103,10 @@ test("a call that runs too long is hung up", () => {
   assert.ok(!log.some((line) => line.includes("Goodbye")));
 });
 
+
+test("a call that never began isn't called cut off", () => {
+  const logged = mock.method(console, "error", () => {});
+  const { log } = call({ engine: "missing" } as object);
+  logged.mock.restore();
+  assert.deepEqual(log, ["[connecting]", "[ended]", "<unavailable>"]);
+});

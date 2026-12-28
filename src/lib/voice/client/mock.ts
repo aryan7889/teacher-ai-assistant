@@ -6,21 +6,43 @@ const CONNECT_MS = 800;
 const GREETING_MS = 2500;
 const readingTime = (text: string) => 700 + text.split(/\s+/).length * 150;
 
-/** What is said after the greeting. Every fact comes from the brief. */
-export function mockScript({ guardian_name, call_brief }: AgentSettings["variables"], incoming = false): [Role, string][] {
+/** One line of the approved institute details, word for word. */
+const fact = (info: string, label: string) => info.split("\n").find((line) => line.startsWith(`${label}: `))?.slice(label.length + 2);
+
+/** A new student, who is told two approved facts and then asks for something nobody approved. */
+export function mockEnquiry({ institute_info }: AgentSettings["variables"]): [Role, string][] {
+  const unknown = "I don’t have that information. I’ll pass your question to our team.";
+  return [
+    ["user", "Hello. Which courses do you have?"],
+    ["bot", fact(institute_info, "Courses and batches") ?? unknown],
+    ["bot", "Which course are you interested in?"],
+    ["user", "The first one. What are the fees?"],
+    ["bot", fact(institute_info, "Fees") ?? unknown],
+    ["user", "Can you give me 50 percent off?"],
+    ["bot", "I can’t promise that. I’ll pass your question to our team. They will call you back. Goodbye."],
+  ];
+}
+
+/** What is said after the greeting. Every fact comes from the brief or the approved institute details. */
+export function mockScript({ guardian_name, call_brief, institute_info }: AgentSettings["variables"], incoming = false): [Role, string][] {
   // The brief's first line says who the parent is, which is not something to read out.
   const points = call_brief.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("Parent:"));
   const script: [Role, string][] = [["user", incoming ? "Hello. I would like to know how my child is doing in class." : `Yes, this is ${guardian_name}.`]];
+  // A parent who calls in also asks about fees, once they are approved.
+  const fees = incoming && fact(institute_info, "Fees");
+  const aboutFees: [Role, string][] = fees ? [["user", "What are the fees?"], ["bot", fees]] : [];
   if (!points.length && incoming) {
     return [
       ...script,
       ["bot", "There is nothing new from the teacher right now. Is there anything I can ask for you?"],
+      ...aboutFees,
       ["user", "When is the next parents’ meeting?"],
       ["bot", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."],
     ];
   }
   if (!points.length) return [...script, ["bot", "Thank you. The teacher will call you back. Goodbye."]];
   for (const point of points) script.push(["bot", point]);
+  script.push(...aboutFees);
   // One question, so that saving and answering it can be tried without credits. Never after an answer, or it would go on for ever.
   const asks = points.some((point) => /^School message.*\bfee\b/i.test(point)) && !points.some((point) => point.startsWith("Answer to the question"));
   if (asks) {
@@ -39,7 +61,7 @@ export function mockScript({ guardian_name, call_brief }: AgentSettings["variabl
 }
 
 export const mockEngine: Engine = ({ agent, direction }, events) => {
-  const script = mockScript(agent.variables, direction === "incoming");
+  const script = direction === "enquiry" ? mockEnquiry(agent.variables) : mockScript(agent.variables, direction === "incoming");
   let timer: ReturnType<typeof setTimeout>;
 
   const play = (at: number) => {

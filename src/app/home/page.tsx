@@ -6,6 +6,7 @@ import { NeedsYouList } from "@/components/home/needs-you";
 import { RecordButton } from "@/components/home/record-button";
 import { AppHeader } from "@/components/notes/app-header";
 import { listNeedsYou, listUnfinished, type Unfinished } from "@/lib/home/home";
+import { getInstitute } from "@/lib/institute/institute";
 import { day } from "@/lib/notes/labels";
 import { routes } from "@/lib/site";
 
@@ -14,11 +15,13 @@ export const metadata: Metadata = { title: "Home", robots: { index: false } };
 const row = (item: Unfinished) =>
   item.kind === "recording" ? { href: routes.notes(item.id), title: item.todo, detail: `Recorded ${day(item.createdAt)}` }
   : item.kind === "messages" ? { href: routes.messages, title: `${item.count} school ${item.count === 1 ? "message" : "messages"} to approve`, detail: "Written, but not approved yet" }
+  : item.kind === "enquiries" ? { href: `${routes.report}#enquiries`, title: `${item.count} new ${item.count === 1 ? "enquiry" : "enquiries"} to call back`, detail: "They asked the assistant about joining" }
   : { href: routes.calls, title: `${item.count} ${item.count === 1 ? "parent" : "parents"} waiting for a call`, detail: "Most urgent first" };
 
 export default async function HomePage() {
   await connection();
   const unfinished = listUnfinished();
+  const { approved, waiting } = getInstitute();
   return (
     <div className="on-light min-h-svh">
       <AppHeader />
@@ -53,6 +56,14 @@ export default async function HomePage() {
             </ul>
           </section>
         )}
+
+        <Link href={routes.setup} className="group mt-12 flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-white px-5 py-3.5 shadow-card transition hover:bg-sun-light/50 sm:px-6">
+          <span>
+            <span className="block text-lg font-semibold">Institute details</span>
+            <span className="text-ink-soft">{waiting ? "A draft is waiting for you to approve it" : approved ? "Approved and in use" : "Tell the assistant your timings, courses and fees"}</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
+        </Link>
       </main>
     </div>
   );

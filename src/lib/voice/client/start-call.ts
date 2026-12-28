@@ -18,6 +18,7 @@ export type StartCallOptions = EngineInput & {
 /** Call this straight from a tap, or the browser may refuse the microphone. */
 export function startCall({ engine, maxSeconds, onTranscript, onState, onEnd, ...input }: StartCallOptions): { stop(): void } {
   let ended = false;
+  let connected = false;
   let hangUp = () => {};
   const end = (reason: EndReason) => {
     if (ended) return;
@@ -28,7 +29,8 @@ export function startCall({ engine, maxSeconds, onTranscript, onState, onEnd, ..
     } finally {
       // Even if hanging up goes wrong, the screen must hear that the call is over.
       onState("ended");
-      onEnd(reason);
+      // It never began: Sarvam is down or refused it, perhaps because the credits have run out.
+      onEnd(reason === "failed" && !connected ? "unavailable" : reason);
     }
   };
   const limit = setTimeout(() => end("time_limit"), maxSeconds * 1000);
@@ -36,7 +38,11 @@ export function startCall({ engine, maxSeconds, onTranscript, onState, onEnd, ..
   onState("connecting");
   try {
     hangUp = engines[engine](input, {
-      connected: () => !ended && onState("connected"),
+      connected: () => {
+        if (ended) return;
+        connected = true;
+        onState("connected");
+      },
       said: (role, content) => !ended && onTranscript(role, content),
       ended: end,
     });

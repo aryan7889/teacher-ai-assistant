@@ -246,10 +246,12 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
   type AgentSettings = {
     orgId: string; workspaceId: string; appId: string;
     language: "English" | "Hindi";
+    greeting: string;   // what the assistant says first
     variables: { guardian_name: string; call_brief: string; institute_name: string; institute_info: string };
   };
   ```
-- `institute_name` and `institute_info` hold only approved institute details. Until some are approved they are `your institute` and `No institute details have been approved.` Both agents in the Sarvam dashboard need all four variables.
+- `institute_name` and `institute_info` hold only approved institute details. Until some are approved they are `your institute` and `No institute details have been approved.` Both agents in the Sarvam dashboard need all four variables. For a Hindi call, amounts also have their Hindi words, as in `28,000 rupees (अट्ठाईस हज़ार रुपये)`, because the agent misread digits in real calls.
+- `call_brief` ends with a line for every child it has no feedback about, so that the agent doesn't make any up.
 - **Errors:** 401, 404 if it is not this parent's call, 409 if it is no longer ringing or was already answered, 503 if practice mode is off and the agent ids are missing. The phone then keeps ringing.
 
 ### POST /api/calls/{id}/complete
@@ -296,8 +298,8 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
   - Voice Agents needs its own key, from Settings, API Key in its dashboard. The key for speech and chat is refused with 401.
   - `initial_language_name` is `"English"` or `"Hindi"`, not `en-IN` or `hi-IN`.
   - "App not found for the interaction type" (404) also means that the agent has no committed version.
-  - The greeting arrives as sound without a caption, so it is missing from `transcript` in `complete`.
-  - The dashboard stores the greeting once per language. After changing it, regenerate the translations and commit.
+  - The greeting arrives as sound without a caption. So the app sends its own as `initial_bot_message`, shows it, and puts it first in `transcript`. The greeting in the dashboard is then not used.
+  - An agent whose variable has another name, such as `Institute_info`, never gets the value, and no error says so.
 
 ## 6. Pending decisions
 

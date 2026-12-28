@@ -7,6 +7,7 @@ import path from "node:path";
 import { certainMatch } from "./rules.ts";
 import type { ReplyType } from "../calls/types.ts";
 import type { EnquiryReading } from "../enquiries/enquiries.ts";
+import { greeting } from "../voice/greeting.ts";
 import type { CallReading } from "../voice/server/results.ts";
 import type { SpokenLine } from "../voice/server/transcript.ts";
 import type { IssueTag, Scores, SplitEntry, SpokenEntry, Student } from "./types.ts";
@@ -325,12 +326,15 @@ const replyMeanings: Record<ReplyType, string> = {
 const HAS_WORDS = /[\p{L}\p{N}]/u;
 
 const callPrompt = `You read a phone call between a school's assistant and the person who answered, and report it to the teacher.
-Answer with exactly two rows and nothing else:
+Answer with exactly three rows and nothing else:
 Summary: one short sentence in simple English that says how the person replied.
 Questions: every question the person asked that the assistant did not answer, in English, separated by " | ", or "-" if there are none.
+Call back: when the person asked to be called again, as "today HH:MM" or "tomorrow HH:MM" in 24-hour time, or "-" if they gave no clock time.
 
 Rules:
 - Use only what was said. Do not add advice or guesses.
+- A call-back time without morning or evening is in the afternoon or evening: "six" is 18:00.
+- When somebody will pay, visit or do something is not a call-back time.
 - If the assistant said it does not know, or will pass a question to the teacher, that question was not answered.
 - Never list what the assistant asked, in any language, or anything the person said that is not a question.
 - Asking who is calling, or asking to repeat something, is not a question for the teacher.
@@ -344,6 +348,7 @@ Person: Yes. When is the next test?
 Assistant: I don't have that information. I'll pass your question to the teacher.
 Summary: The parent will help Meena revise chapter 2.
 Questions: When is the next test?
+Call back: -
 
 Example 2
 Person: No, she is not at home.
@@ -351,6 +356,7 @@ Assistant: When may I call back?
 Person: After seven.
 Summary: Somebody else answered and said to call after seven.
 Questions: -
+Call back: today 19:00
 
 Example 3
 Person: Yes.
@@ -358,6 +364,7 @@ Assistant: The trip fee is pending. When can you pay?
 Person: I paid it on Monday.
 Summary: The parent says the trip fee was paid on Monday.
 Questions: -
+Call back: -
 
 Example 4
 Person: हाँ जी।
@@ -365,24 +372,23 @@ Assistant: किताबों के पैसे बाकी हैं। �
 Person: कल दे दूँगा। छुट्टियाँ कब से हैं?
 Assistant: मुझे यह नहीं पता। मैं आपका सवाल टीचर को बता दूँगी।
 Summary: The parent will pay for the books tomorrow.
-Questions: When do the holidays start?`;
+Questions: When do the holidays start?
+Call back: -`;
 
 /** Reads a finished call. It only reports; `decide` in results.ts applies the rules. */
 export async function readCall(lines: SpokenLine[], guardianName: string, brief: string, incoming = false): Promise<CallReading> {
-  // Sarvam sends no caption for the greeting. "Person", because who answered is one of the questions.
+  // "Person", because who answered is one of the questions. A page opened before greetings were captioned sends none.
   const conversation = [
-    incoming
-      ? `Assistant: Hello ${guardianName}, I'm the class teacher's AI assistant. What would you like to know?`
-      : `Assistant: Hello, I'm an AI assistant calling for your child's class teacher. Am I speaking with ${guardianName}?`,
+    ...(lines[0]?.role === "bot" ? [] : [`Assistant: ${greeting(incoming ? "incoming" : "outgoing", "English", guardianName)}`]),
     ...lines.map(({ role, content }) => `${role === "bot" ? "Assistant" : "Person"}: ${content}`),
   ].join("\n");
   const report = async () => {
     const { text } = await chat(callPrompt, conversation);
-    const [, summary, questions] = text.trim().match(/^Summary:\s*(.+?)\s*\n\s*Questions:\s*(.+)/) ?? [];
+    const [, summary, questions, callBack] = text.trim().match(/^Summary:\s*(.+?)\s*\n\s*Questions:\s*(.+?)\s*(?:\n\s*Call back:\s*(.+))?$/) ?? [];
     if (!summary) throw new Error("The report came back in the wrong shape");
-    return { summary, questions: questions.split("|").map((q) => q.trim()).filter((q) => HAS_WORDS.test(q)) };
+    return { summary, callBack: callBack && HAS_WORDS.test(callBack) ? callBack.trim() : null, questions: questions.split("|").map((q) => q.trim()).filter((q) => HAS_WORDS.test(q)) };
   };
-  const [{ answers }, { summary, questions }] = await Promise.all([
+  const [{ answers }, { summary, questions, callBack }] = await Promise.all([
     call<{ answers: Record<"right_person" | "delivered" | "needs_teacher" | "safety", { noul: number }> & { reply: { choice: ReplyType } } }>("/v2/systemone", {
       model: "sarvam-prism",
       state: JSON.stringify({ message_for_the_parent: brief, conversation }),
@@ -401,7 +407,7 @@ export async function readCall(lines: SpokenLine[], guardianName: string, brief:
   ]);
   const reading = { rightPerson: answers.right_person.noul, delivered: answers.delivered.noul, needsTeacher: answers.needs_teacher.noul, safety: answers.safety.noul };
   if (!Object.values(reading).every(Number.isFinite) || !Object.hasOwn(replyMeanings, answers.reply.choice)) throw new SarvamError("Sarvam couldn’t check the call.");
-  return { ...reading, reply: answers.reply.choice, summary, questions };
+  return { ...reading, reply: answers.reply.choice, summary, questions, callBack };
 }
 
 const enquiryPrompt = `You read a phone call between an institute's assistant and a new person who asked about joining, and report it to the institute's team.

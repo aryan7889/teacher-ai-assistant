@@ -7,12 +7,12 @@ import { languages, readPhone, type Language } from "../calls/parents.ts";
 import { releaseStale } from "../calls/queue.ts";
 import { MAX_ENQUIRIES_PER_NUMBER, MAX_LINES, maxCallSeconds, maxEnquiriesPerDay } from "../calls/settings.ts";
 import { all, one, run, transaction, type Row } from "../db.ts";
-import { getInstitute, getInstituteInfo, instituteVariables } from "../institute/institute.ts";
+import { getInstitute, getInstituteInfo } from "../institute/institute.ts";
 import * as practice from "../notes/practice.ts";
 import { SAFETY_LIMIT } from "../notes/rules.ts";
 import * as sarvam from "../notes/sarvam.ts";
 import type { AgentSettings, CallEngine } from "../voice/client/types.ts";
-import { callEngine, hashToken, idsFor, newToken, realCalls } from "../voice/server/session.ts";
+import { agentFor, callEngine, hashToken, idsFor, newToken, realCalls } from "../voice/server/session.ts";
 import { inTime, promisedQuestions, saidByAssistant, type SpokenLine } from "../voice/server/transcript.ts";
 
 export type EnquiryInput = { name: string; phone: string; language: Language };
@@ -91,7 +91,7 @@ export function startEnquiry({ name, phone, language }: EnquiryInput, now = new 
       sessionToken,
       engine: callEngine(),
       maxSeconds: maxCallSeconds(),
-      agent: { ...ids, language: languages[language], variables: { guardian_name: name, call_brief: NO_STUDENT, ...instituteVariables() } },
+      agent: agentFor("enquiry", ids, languages[language], name, NO_STUDENT),
     };
   });
 }

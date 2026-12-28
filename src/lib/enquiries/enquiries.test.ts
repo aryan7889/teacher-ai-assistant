@@ -8,6 +8,7 @@ import { mockEnquiry } from "../voice/client/mock.ts";
 const { all, one, run } = await import("../db.ts");
 const { queueNotes, startCalls } = await import("../calls/queue.ts");
 const institute = await import("../institute/institute.ts");
+const { withHindiAmounts } = await import("../institute/hindi-amounts.ts");
 const { sampleDetails } = await import("../institute/types.ts");
 const { answerCall, callIn, sessionCall } = await import("../voice/server/session.ts");
 const { signedAddress } = await import("../voice/server/signed-address.ts");
@@ -59,8 +60,10 @@ test("the agent gets the approved details and nothing about any student or paren
   assert.ok(typeof call === "object");
   assert.deepEqual(call.agent.variables, {
     guardian_name: "Tara Sethi", call_brief: "New enquiry. No student information.",
-    institute_name: "Demo Coaching Centre", institute_info: institute.getInstituteInfo(),
+    institute_name: "Demo Coaching Centre", institute_info: withHindiAmounts(institute.getInstituteInfo()),
   });
+  assert.match(call.agent.variables.institute_info, /28,000 rupees \(अट्ठाईस हज़ार रुपये\)/);
+  assert.equal(call.agent.greeting, "नमस्ते Tara Sethi, मैं Demo Coaching Centre का AI असिस्टेंट हूँ। आप क्या जानना चाहेंगे?");
   assert.equal(call.agent.language, "Hindi");
   assert.deepEqual([call.engine, call.maxSeconds], ["mock", 120]);
 

@@ -262,5 +262,28 @@ test("a parent who calls in can ask about feedback already heard, but not a safe
   queue.finishCall(id, outcome(), now);
   assert.match(getBrief(queue.openIncomingCall(parentOf(KABIR), "t", now), now), /Did well\./);
   note(NEHA, { status: "teacher_only", safety: 0.9, summary: "Someone is hurting her." });
-  assert.equal(getBrief(queue.openIncomingCall(parentOf(NEHA), "u", now), now), "Parent: Prakash Joshi.");
+  const brief = getBrief(queue.openIncomingCall(parentOf(NEHA), "u", now), now);
+  assert.match(brief, /^Parent: Prakash Joshi\.\nNo feedback to share about Neha Joshi: if asked, say you don’t have it/);
+  assert.doesNotMatch(brief, /hurt/);
+});
+
+test("the assistant is told which children it has no feedback about", () => {
+  queue.queueNotes([note(DEV, { summary: "Read well." })], now);
+  const brief = getBrief(calls()[0].id, now);
+  assert.match(brief, /Dev Nair, feedback from .*Read well\./);
+  assert.match(brief, /No feedback to share about Sara Nair:/);
+  assert.doesNotMatch(brief, /No feedback to share about Dev/);
+});
+
+test("a call back at a time that was asked for waits until then", () => {
+  const id = answerKabir();
+  const at = later(3600).toISOString();
+  queue.finishCall(id, outcome({ delivered: false, callAfter: at }), now);
+  assert.deepEqual([calls()[0].status, calls()[0].earliestAt], ["waiting", at]);
+  assert.deepEqual(queue.startCalls(now), { started: [] });
+  // Something urgent joining the call doesn't ring them early either.
+  queue.queueNotes([note(KABIR, { attention: 4 })], now);
+  assert.deepEqual(queue.startCalls(now), { started: [] });
+  assert.equal(queue.listQueue(later(3601))[0].earliestAt, null);
+  assert.deepEqual(queue.startCalls(later(3601)).started, [id]);
 });

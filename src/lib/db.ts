@@ -13,7 +13,7 @@ import { dataFolder } from "./notes/config.ts";
 
 export type Row = Record<string, SQLInputValue>;
 
-const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables, testTables];
+const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables, testTables, callBackTimes];
 
 // Next reloads modules while developing. The connection survives that, but new migrations must still run on it.
 const shared = globalThis as { afterBellDb?: DatabaseSync };
@@ -239,4 +239,9 @@ function testTables(db: DatabaseSync) {
   add("Unit Test 2", "Science", "chapter", -10, null, ["Electricity", "Life Processes"], [[15, 16], [18, 19], [14, 16], null, [15, 15], [17, 18], [18, 18], [14, 15]]);
   add("Unit Test 3", "Maths", "chapter", 7, "15:00", ["Circles", "Probability"]);
   add("Pre-Board", "Science", "full", 21, "10:00", ["Light", "Acids and Bases", "Electricity", "Life Processes", "Heredity"]);
+}
+
+/** 7. When somebody on the phone asked to be called again. */
+function callBackTimes(db: DatabaseSync) {
+  db.exec("ALTER TABLE call_jobs ADD COLUMN call_after TEXT");
 }

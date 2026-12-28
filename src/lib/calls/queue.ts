@@ -86,7 +86,10 @@ function rankOf(row: Row, now: Date) {
   const items = readItems(Number(row.id), now);
   const rank = combine(items.map((item) => item.rank));
   const delay = goodNewsDelayMinutes() * 60_000;
-  const earliestAt = rank.band === "later" && delay ? new Date(Date.parse(String(row.created_at)) + delay).toISOString() : null;
+  const afterDelay = rank.band === "later" && delay ? new Date(Date.parse(String(row.created_at)) + delay).toISOString() : null;
+  // A time that was asked for and has passed says nothing any more.
+  const askedFor = row.call_after !== null && String(row.call_after) > now.toISOString() ? String(row.call_after) : null;
+  const earliestAt = [afterDelay, askedFor].filter((at) => at !== null).sort().at(-1) ?? null;
   return { items, ...rank, earliestAt, createdAt: String(row.created_at), id: Number(row.id) };
 }
 
@@ -209,7 +212,10 @@ export function finishCall(callJobId: number, outcome: CallOutcome, now = new Da
     }
     if (outcome.needsTeacher) setStatus(callJobId, "needs_teacher");
     else if (outcome.delivered) setStatus(callJobId, "done");
-    else notDelivered(row, now);
+    else {
+      if (outcome.callAfter && row.direction === "outgoing") run("UPDATE call_jobs SET call_after = ? WHERE id = ?", outcome.callAfter, callJobId);
+      notDelivered(row, now);
+    }
     return true;
   });
 }

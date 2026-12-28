@@ -15,6 +15,8 @@ export type CallOutcome = {
   summary: string;
   transcript: string;
   questions: { studentId: number | null; text: string }[];
+  /** When to ring again, if the message was not heard and a time was asked for. */
+  callAfter?: string | null;
 };
 
 /** One row of the call list, as `GET /api/queue` returns it. */
@@ -27,7 +29,7 @@ export type QueuedCall = {
   status: CallStatus;
   ringing: boolean;
   attempts: number;
-  /** Good news can wait until this time, so urgent calls go out first. */
+  /** Not before this time: good news waits so urgent calls go out first, and somebody may have asked to be called later. */
   earliestAt: string | null;
   items: { kind: ItemKind; studentName: string }[];
 };

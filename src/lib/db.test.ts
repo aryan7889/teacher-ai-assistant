@@ -68,6 +68,7 @@ test("a database from before institute details keeps its data and gains the tabl
   db.run("DROP TABLE enquiries");
   db.run("DROP TABLE test_results");
   db.run("DROP TABLE tests");
+  db.run("ALTER TABLE call_jobs DROP COLUMN call_after");
   db.run("PRAGMA user_version = 4");
   close();
   assert.equal(count("institute"), 0);
@@ -83,6 +84,14 @@ test("the invented class gets marks, and any other class doesn't", () => {
   rmSync(file());
   oldDatabase();
   assert.equal(count("tests"), 0);
+});
+
+test("a database from before call-back times keeps its calls", () => {
+  const call = addCall(4);
+  db.run("ALTER TABLE call_jobs DROP COLUMN call_after");
+  db.run("PRAGMA user_version = 6");
+  close();
+  assert.deepEqual({ ...db.one("SELECT id, call_after FROM call_jobs") }, { id: call, call_after: null });
 });
 
 test("opening again changes nothing", () => {

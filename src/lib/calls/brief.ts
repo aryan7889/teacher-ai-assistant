@@ -15,6 +15,9 @@ function dateAndTime(iso: string) {
 /** Ends with a full stop, unless it already ends like a sentence. */
 export const sentence = (text: string) => (/[.?!।]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
+/** Without this line the agent once made up feedback, in a real call, for a child it had been told nothing about. */
+export const NO_FEEDBACK = "No feedback to share about";
+
 type Line = { label: string; text: string; optional?: boolean };
 
 /** Approved items only, this parent's children only, under 150 words. */
@@ -54,6 +57,10 @@ export function getBrief(callJobId: number, now = new Date()): string {
   }
   for (const { names, text, dueAt } of messages.values()) {
     lines.push({ label: `School message for ${names.join(" and ")}${dueAt ? `, date ${dateAndTime(dueAt)}` : ""}:`, text: sentence(text) });
+  }
+  for (const child of children) {
+    if (lines.some(({ label }) => label.startsWith(`${child.name}, feedback from`))) continue;
+    lines.push({ label: `${NO_FEEDBACK} ${child.name}:`, text: "if asked, say you don’t have it and will pass the question to the teacher." });
   }
   return fit([{ label: "Parent:", text: sentence(String(job.name)) }, ...lines]);
 }

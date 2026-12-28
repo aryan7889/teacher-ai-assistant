@@ -18,6 +18,8 @@ export type CallReading = {
   reply: ReplyType;
   summary: string;
   questions: string[];
+  /** "today 18:00" or "tomorrow 09:30", Indian time. Null when nobody asked for another time. */
+  callBack: string | null;
 };
 type Child = { id: number; name: string };
 
@@ -38,8 +40,17 @@ function childIn(text: string, children: Child[]) {
 /** The model sometimes lists what the assistant asked, or something that isn't a question. */
 const askedByPerson = (question: string, lines: SpokenLine[]) => /[?？]/.test(question) && !saidByAssistant(question, lines);
 
+/** Only a sensible time that is still to come, so a misreading can never ring somebody at night or hide a call for days. */
+export function callAfter(callBack: string | null, now = new Date()): string | null {
+  const [, day, hours, minutes] = callBack?.match(/^(today|tomorrow) ([01]\d|2[0-3]):([0-5]\d)$/i) ?? [];
+  if (!day || Number(hours) < 7 || Number(hours) > 21) return null;
+  const date = new Date(now.getTime() + (day.toLowerCase() === "tomorrow" ? 86_400_000 : 0)).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const at = new Date(`${date}T${hours}:${minutes}:00+05:30`);
+  return at > now ? at.toISOString() : null;
+}
+
 /** Plain rules, so the same reading always gives the same result. */
-export function decide(reading: CallReading, lines: SpokenLine[], children: Child[]): Omit<CallOutcome, "transcript"> {
+export function decide(reading: CallReading, lines: SpokenLine[], children: Child[], now = new Date()): Omit<CallOutcome, "transcript"> {
   const rightPerson = reading.rightPerson >= SURE;
   const delivered = rightPerson && reading.delivered >= SURE;
   const listed = reading.questions.filter((question) => askedByPerson(question, lines));
@@ -60,6 +71,7 @@ export function decide(reading: CallReading, lines: SpokenLine[], children: Chil
     replyType: reading.reply,
     summary: reading.summary,
     questions: asked.map((text) => ({ studentId: childIn(text, children), text })),
+    callAfter: delivered ? null : callAfter(reading.callBack, now),
   };
 }
 

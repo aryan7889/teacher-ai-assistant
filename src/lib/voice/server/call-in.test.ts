@@ -139,7 +139,9 @@ test("an upset parent who hangs up before the message still has it waiting, and 
 
 test("with nothing waiting, a question still reaches the teacher and each child's page", async () => {
   const call = open(PRAKASH);
-  assert.match(call.agent.variables.call_brief, /^Parent: Prakash Joshi\.\n\nTest record/);
+  assert.match(call.agent.variables.call_brief, /^Parent: Prakash Joshi\.\nNo feedback to share about Neha Joshi:.*\n\nTest record/);
+  assert.match(call.agent.greeting, /^नमस्ते Prakash Joshi,/);
+  assert.doesNotMatch(JSON.stringify(spoken(call)), /No feedback to share/, "a note to the assistant is not read out");
   await completeCall(call.callJobId, spoken(call));
   const [need] = listNeedsYou();
   assert.deepEqual([need.guardianName, need.questions.map((q) => q.text), need.readOn], ["Prakash Joshi", ["When is the next parents’ meeting?"], NEHA]);

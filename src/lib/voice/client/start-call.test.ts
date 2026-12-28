@@ -10,7 +10,7 @@ const variables = {
   institute_name: "Demo Coaching Centre",
   institute_info: "Institute: Demo Coaching Centre.\nFees: Class 11 Science: 24,000 rupees a year.\nNever say: Do not promise a rank.",
 };
-const agent: AgentSettings = { orgId: "", workspaceId: "", appId: "", language: "English", variables };
+const agent: AgentSettings = { orgId: "", workspaceId: "", appId: "", language: "English", greeting: "Hello.", variables };
 
 function call(options: { maxSeconds?: number } = {}) {
   const log: string[] = [];

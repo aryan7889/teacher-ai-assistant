@@ -5,7 +5,7 @@ import type { EngineEvents } from "./types.ts";
 import { createVoiceEngine, type Conversation, type ConversationInput } from "./voice-agents.ts";
 
 const settled = () => new Promise((resolve) => setImmediate(resolve));
-const agent = { orgId: "o", workspaceId: "w", appId: "a", language: "English" as const, variables: { guardian_name: "Farah Khan", call_brief: "Kabir", institute_name: "Demo", institute_info: "Institute: Demo." } };
+const agent = { orgId: "o", workspaceId: "w", appId: "a", language: "English" as const, greeting: "Hello, am I speaking with Farah Khan?", variables: { guardian_name: "Farah Khan", call_brief: "Kabir", institute_name: "Demo", institute_info: "Institute: Demo." } };
 
 function setup(over: Partial<Conversation> = {}, microphone = async () => {}) {
   const log: string[] = [];
@@ -38,7 +38,7 @@ test("a call connects, passes on what is said, and hangs up", async () => {
   input().said("user", "Okay.");
   input().said("bot", "  ");
   hangUp();
-  assert.deepEqual(log, ["open", "start", "connected", "bot: Kabir missed the test.", "user: Okay.", "stop"]);
+  assert.deepEqual(log, ["open", "start", "connected", "bot: Hello, am I speaking with Farah Khan?", "bot: Kabir missed the test.", "user: Okay.", "stop"]);
 });
 
 test("the agent's goodbye is not mistaken for a lost connection", async () => {
@@ -47,7 +47,7 @@ test("the agent's goodbye is not mistaken for a lost connection", async () => {
   input().agentEnded();
   drop();
   await settled();
-  assert.deepEqual(log.slice(3), ["<agent>", "<failed>"], "startCall keeps only the first");
+  assert.deepEqual(log.slice(4), ["<agent>", "<failed>"], "startCall keeps only the first");
 });
 
 test("a lost connection ends the call", async () => {

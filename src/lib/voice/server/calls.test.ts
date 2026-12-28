@@ -12,7 +12,7 @@ const queue = await import("../../calls/queue.ts");
 const { resetPin } = await import("../../calls/parents.ts");
 const { checkPin, pairedParent, pairPhone } = await import("./phone.ts");
 const { answerCall, sessionCall } = await import("./session.ts");
-const { completeCall, decide } = await import("./results.ts");
+const { callAfter, completeCall, decide } = await import("./results.ts");
 const { signedAddress } = await import("./signed-address.ts");
 type Reading = import("./results.ts").CallReading;
 
@@ -250,7 +250,7 @@ test("if Sarvam can't read the call, the teacher gets it with the words", async 
 
 // ---------- Rules ----------
 
-const good: Reading = { rightPerson: 0.9, delivered: 0.9, needsTeacher: 0.1, safety: 0.01, reply: "agreed", summary: "Will help.", questions: [] };
+const good: Reading = { rightPerson: 0.9, delivered: 0.9, needsTeacher: 0.1, safety: 0.01, reply: "agreed", summary: "Will help.", questions: [], callBack: null };
 const children = [{ id: 2, name: "Dev Nair" }, { id: 8, name: "Sara Nair" }];
 const judge = (over: Partial<Reading>, lines = [user("Yes.")]) => decide({ ...good, ...over }, lines, children);
 
@@ -294,4 +294,32 @@ test("a question is only tied to a child when it is clear which one", () => {
   assert.equal(about("When is Dev's test?"), 2);
   assert.equal(about("When is the test?"), null);
   assert.equal(about("Can Dev and Sara come?"), null);
+});
+
+test("a call-back time is used only when it is still to come, by day, and the message was not heard", () => {
+  const noon = new Date("2026-12-28T12:00:00+05:30");
+  const at = (text: string | null, from = noon) => callAfter(text, from);
+  assert.equal(at("today 18:00"), "2026-12-28T12:30:00.000Z");
+  assert.equal(at("Tomorrow 09:30"), "2026-12-29T04:00:00.000Z");
+  assert.equal(at("today 18:00", new Date("2026-12-28T00:30:00+05:30")), "2026-12-28T12:30:00.000Z", "just after midnight in India is already today");
+  for (const text of [null, "-", "today 11:00", "today 23:00", "tomorrow 03:00", "today 25:00", "at six", "tomorrow 18:00 | ring all"]) assert.equal(at(text), null, String(text));
+  const asked = (over: Partial<Reading>) => decide({ ...good, callBack: "today 18:00", ...over }, [user("Call at six.")], children, noon).callAfter;
+  assert.equal(asked({ rightPerson: 0.1 }), "2026-12-28T12:30:00.000Z", "somebody else answered");
+  assert.equal(asked({}), null, "they have heard everything");
+});
+
+test("a real reading keeps the call-back time, and counts the greeting once", async () => {
+  const { id } = answer();
+  Object.assign(process.env, { MOCK_MODE: "false", SARVAM_API_KEY: "key" });
+  const sent: string[] = [];
+  let report = "Summary: Somebody else answered.\nQuestions: -\nCall back: tomorrow 18:00";
+  globalThis.fetch = async (url, init) => {
+    sent.push(String(init?.body));
+    if (String(url).endsWith("/v2/systemone")) return Response.json({ answers: { right_person: { noul: 0.1 }, delivered: { noul: 0.1 }, needs_teacher: { noul: 0.1 }, safety: { noul: 0.01 }, reply: { choice: "unclear" } } });
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: report } }] });
+  };
+  await completeCall(id, [bot("Hello, am I speaking with Farah Khan?"), user("No, call tomorrow at six.")]).finally(() => delete process.env.SARVAM_API_KEY);
+  assert.equal(jobOf(id).status, "waiting");
+  assert.equal(jobOf(id).call_after, callAfter("tomorrow 18:00"));
+  assert.ok(sent.length && sent.every((body) => body.split("speaking with").length === 2), "one greeting");
 });

@@ -91,5 +91,6 @@ export async function readCall(lines: SpokenLine[], guardianName: string, _brief
     reply,
     summary: rightPerson ? `${guardianName} said: ${parent.at(-1)}` : "Somebody else answered the phone.",
     questions,
+    callBack: null,
   };
 }

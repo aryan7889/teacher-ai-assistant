@@ -9,12 +9,12 @@ import { one, transaction, type Row } from "../../db.ts";
 import { instituteVariables } from "../../institute/institute.ts";
 import { getCallFacts } from "../../marks/facts.ts";
 import { practiceMode } from "../../notes/config.ts";
+import { greeting, type CallKind } from "../greeting.ts";
 import type { AgentSettings, CallEngine } from "../client/types.ts";
 
 export type AnsweredCall = { sessionToken: string; direction: CallDirection; engine: CallEngine; maxSeconds: number; agent: AgentSettings };
 
-/** An enquiry comes from somebody who is not a parent yet. */
-export type CallKind = CallDirection | "enquiry";
+export type { CallKind };
 const agentSettings: Record<CallKind, string> = { outgoing: "SARVAM_OUTBOUND_APP_ID", incoming: "SARVAM_INBOUND_APP_ID", enquiry: "SARVAM_ENQUIRY_APP_ID" };
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -37,12 +37,18 @@ export function agentIds(kind: CallKind) {
 export const callEngine = (): CallEngine => (realCalls() ? "voice_agents" : "mock");
 export const idsFor = (kind: CallKind) => (realCalls() ? agentIds(kind) : { orgId: "", workspaceId: "", appId: "" });
 export const newToken = () => randomBytes(32).toString("base64url");
+/** Everything the agent is given for one call. An enquiry comes from somebody who is not a parent yet. */
+export function agentFor(kind: CallKind, ids: { orgId: string; workspaceId: string; appId: string }, language: AgentSettings["language"], name: string, brief: string): AgentSettings {
+  const institute = instituteVariables(language);
+  return { ...ids, language, greeting: greeting(kind, language, name, institute.institute_name), variables: { guardian_name: name, call_brief: brief, ...institute } };
+}
+
 const answered = (sessionToken: string, direction: CallDirection, ids: { orgId: string; workspaceId: string; appId: string }, parent: Row, brief: string): AnsweredCall => ({
   sessionToken,
   direction,
   engine: callEngine(),
   maxSeconds: maxCallSeconds(),
-  agent: { ...ids, language: languages[parent.language as Language], variables: { guardian_name: String(parent.name), call_brief: brief, ...instituteVariables() } },
+  agent: agentFor(direction, ids, languages[parent.language as Language], String(parent.name), brief),
 });
 
 /**

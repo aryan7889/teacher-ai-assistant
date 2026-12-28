@@ -9,6 +9,8 @@ export type AgentSettings = {
   appId: string;
   /** Sarvam's name for the language, not a code such as en-IN. */
   language: "English" | "Hindi";
+  /** What the assistant says first. The screen shows it, because Sarvam sends no caption for it. */
+  greeting: string;
   variables: {
     guardian_name: string;
     /** About this parent's own children. At most 150 words, so institute details are kept out of it. */

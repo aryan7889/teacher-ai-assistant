@@ -4,7 +4,8 @@ Real calls need three agents, made by hand in the Sarvam Voice Agents dashboard.
 
 1. Create the three agents below.
 2. Give each one these input variables, sent to the language model: `guardian_name`, `call_brief`, `institute_name`, `institute_info`. The app always sends all four. For an enquiry, `call_brief` only says that there is no student information.
-3. Paste the greeting and the instructions. Insert variables by typing `@` in the editor.
+3. Paste the greeting and the instructions. The app sends its own greeting in the parent's language, so the one in the dashboard is only a fallback. Insert variables by typing `@` in the editor.
+   Use exactly these names, in small letters: an agent with `Institute_info` got no institute details at all.
 4. **Commit a version** after every change. An agent without one answers with 404.
 5. Put the ids in the settings:
 

@@ -30,11 +30,11 @@ export function mockEnquiry({ institute_info }: AgentSettings["variables"]): [Ro
 
 /** What is said after the greeting. Every fact comes from the brief or the approved institute details. */
 export function mockScript({ guardian_name, call_brief, institute_info }: AgentSettings["variables"], incoming = false): [Role, string][] {
-  // The brief's first line says who the parent is, which is not something to read out.
+  // Who the parent is, and what there is nothing about, are not something to read out.
   const [brief, record] = call_brief.split(`\n\n${RECORD_TITLE}\n`);
   const lastTest = record?.split("\n").find((line) => !line.includes(COMING));
   const aboutTests: [Role, string][] = lastTest ? [["user", "How was the last test?"], ["bot", lastTest]] : [];
-  const points = brief.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("Parent:"));
+  const points = brief.split("\n").map((line) => line.trim()).filter((line) => line && !/^(Parent:|No feedback to share about )/.test(line));
   const script: [Role, string][] = [["user", incoming ? "Hello. I would like to know how my child is doing in class." : `Yes, this is ${guardian_name}.`]];
   // A parent who calls in also asks about fees, once they are approved.
   const fees = incoming && fact(institute_info, "Fees");

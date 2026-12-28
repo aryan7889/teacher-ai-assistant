@@ -3,6 +3,7 @@ import { countWords, sentence } from "../calls/brief.ts";
 import { one, run, transaction } from "../db.ts";
 import { otherNames } from "../notes/rules.ts";
 import { listStudents } from "../notes/store.ts";
+import { withHindiAmounts } from "./hindi-amounts.ts";
 import { boxes, kindLabels, MAX_BOX, MAX_WORDS, required, type Institute, type InstituteDetails, type InstituteKind } from "./types.ts";
 
 export const NOTHING_APPROVED = "No institute details have been approved.";
@@ -79,5 +80,8 @@ export function getInstituteInfo() {
   return approved ? write(approved) : NOTHING_APPROVED;
 }
 
-/** For the agent's greeting and answers. The same for every call, whoever is calling. */
-export const instituteVariables = () => ({ institute_name: getInstitute().approved?.name ?? "your institute", institute_info: getInstituteInfo() });
+/** For the agent's greeting and answers. The same for every call in one language, whoever is calling. */
+export function instituteVariables(language: "English" | "Hindi") {
+  const info = getInstituteInfo();
+  return { institute_name: getInstitute().approved?.name ?? "your institute", institute_info: language === "Hindi" ? withHindiAmounts(info) : info };
+}

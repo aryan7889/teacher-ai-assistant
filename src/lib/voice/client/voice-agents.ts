@@ -37,6 +37,7 @@ async function openConversation({ callJobId, direction, sessionToken, agent, sai
       input_sample_rate: 16000,
       output_sample_rate: 16000,
       agent_variables: agent.variables,
+      initial_bot_message: agent.greeting,
       initial_language_name: agent.language as never, // The package's own type for a language name isn't exported.
     },
     audioInterface: new BrowserAudioInterface(),
@@ -69,6 +70,7 @@ export const createVoiceEngine = (microphone: () => Promise<void>, open: (input:
     if (!(await conversation.waitForConnect(CONNECT_SECONDS))) return events.ended("failed");
     if (over) return;
     events.connected();
+    events.said("bot", input.agent.greeting);
     await conversation.waitForDisconnect();
     // If the agent or the parent ended the call, that was reported first and this is ignored.
     events.ended("failed");

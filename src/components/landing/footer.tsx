@@ -7,6 +7,7 @@ import { navLinks, routes, site } from "@/lib/site";
 
 const links = [
   ...navLinks.map(({ label, id }) => ({ label, href: `/#${id}` })),
+  { label: "Talk to the Assistant", href: routes.enquiry },
   { label: "Sign In", href: routes.signIn },
 ];
 

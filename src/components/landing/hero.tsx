@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Phone, Sparkles } from "lucide-react";
 import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useRef } from "react";
@@ -60,6 +60,11 @@ export function Hero() {
                 <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
               </ButtonLink>
               <StartRecordingButton className="max-sm:order-first max-sm:w-full" />
+              {/* The only one here that needs no teacher password. */}
+              <ButtonLink href={routes.enquiry} variant="glass" className="max-sm:w-full">
+                <Phone className="size-5" aria-hidden />
+                Talk to the Assistant
+              </ButtonLink>
               <ButtonLink href="#features" variant="glass" className="max-sm:flex-1">
                 Explore Features
               </ButtonLink>

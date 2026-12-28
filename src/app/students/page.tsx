@@ -30,6 +30,7 @@ export default async function StudentsPage() {
         <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">Your class</h1>
         <p className="mt-3 text-lg text-ink-soft">The latest feedback about each student. Open a student to see everything, with what their parent said. The first 8 students and their parents are invented for now.</p>
         <AddStudent />
+        <Link href={routes.tests} className="mt-3 flex min-h-11 w-fit items-center gap-1.5 font-semibold text-blazer hover:text-ink">Tests and marks<ArrowRight className="size-4" aria-hidden /></Link>
 
         {personal.length > 0 && (
           <section className="mt-8 rounded-[2rem] bg-[#f8dfd8] p-5 sm:p-7">

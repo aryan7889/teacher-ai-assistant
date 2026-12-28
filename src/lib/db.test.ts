@@ -66,6 +66,8 @@ test("a database from before institute details keeps its data and gains the tabl
   const call = addCall(4);
   db.run("DROP TABLE institute");
   db.run("DROP TABLE enquiries");
+  db.run("DROP TABLE test_results");
+  db.run("DROP TABLE tests");
   db.run("PRAGMA user_version = 4");
   close();
   assert.equal(count("institute"), 0);
@@ -73,6 +75,14 @@ test("a database from before institute details keeps its data and gains the tabl
   assert.equal(db.one("SELECT id FROM call_jobs")!.id, call);
   assert.equal(count("students"), 8);
   assert.throws(() => db.run("INSERT INTO institute (id, draft, updated_at) VALUES (2, '{}', 'now')"), /CHECK/);
+});
+
+test("the invented class gets marks, and any other class doesn't", () => {
+  assert.equal(count("tests"), 7);
+  close();
+  rmSync(file());
+  oldDatabase();
+  assert.equal(count("tests"), 0);
 });
 
 test("opening again changes nothing", () => {

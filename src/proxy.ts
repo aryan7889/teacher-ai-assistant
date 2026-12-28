@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server.js";
 import { practiceMode } from "./lib/notes/config.ts";
 
-export const config = { matcher: ["/api/:path*", "/calls/:path*", "/classroom/:path*", "/home/:path*", "/messages/:path*", "/notes/:path*", "/report/:path*", "/setup/:path*", "/students/:path*"] };
+export const config = { matcher: ["/api/:path*", "/calls/:path*", "/classroom/:path*", "/home/:path*", "/messages/:path*", "/notes/:path*", "/report/:path*", "/setup/:path*", "/students/:path*", "/tests/:path*"] };
 
 const same = (a: string, b: string) => {
   const hash = (text: string) => createHash("sha256").update(text).digest();

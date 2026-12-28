@@ -49,6 +49,10 @@ test("approved details are given word for word, from the template", () => {
     `Fees: ${sampleDetails.fees}`,
     `Scholarships and discounts: ${sampleDetails.scholarships}`,
     `How to join: ${sampleDetails.admission}`,
+    `Past results: ${sampleDetails.results}`,
+    `Teachers: ${sampleDetails.teachers}`,
+    `Achievements: ${sampleDetails.achievements}`,
+    `Other common questions: ${sampleDetails.other}`,
     `Never say: ${sampleDetails.neverSay}`,
   ].join("\n"));
 });
@@ -106,26 +110,37 @@ test("a student's name blocks approval", () => {
 test("too much text is refused, never shortened", () => {
   const full = "x".repeat(MAX_BOX);
   assert.equal(read({ timings: full }).timings, full);
-  for (const { key } of boxes) refused({ [key]: `${full}x` }, /301 characters/);
+  for (const { key } of boxes) refused({ [key]: `${full}x` }, new RegExp(`${MAX_BOX + 1} characters`));
 
   const words = (n: number) => Array(n).fill("a").join(" ");
-  const rest = { name: "A", timings: words(100), courses: words(100), fees: "1", scholarships: "", admission: "", neverSay: "" };
+  const rest = { name: "A", timings: words(200), courses: words(200), fees: "1", scholarships: "", admission: "", results: "", teachers: "", achievements: "", other: "", neverSay: "" };
   // Labels count too: "Institute:", "Timings:", "Courses and batches:", "Fees:" and "Never say:" are 8 words.
-  const most = MAX_WORDS - 202 - 8;
+  const most = MAX_WORDS - 402 - 8;
   institute.saveDraft(read({ ...rest, neverSay: words(most) }));
   institute.approve(read({ ...rest, neverSay: words(most) }));
   assert.equal(countWords(institute.getInstituteInfo()), MAX_WORDS);
-  refused({ ...rest, neverSay: words(most + 1) }, /251 words/);
+  refused({ ...rest, neverSay: words(most + 1) }, new RegExp(`${MAX_WORDS + 1} words`));
 });
 
 test("required boxes depend on the kind", () => {
   refused({ name: " " }, /Institute/);
   refused({ courses: "", fees: "\n" }, /Courses and batches” and “Fees/);
   refused({ kind: "school", name: "" }, /Institute/);
-  read({ kind: "school", timings: "", courses: "", fees: "", scholarships: "", admission: "", neverSay: "" });
+  read({ kind: "school", timings: "", courses: "", fees: "", scholarships: "", admission: "", results: "", teachers: "", achievements: "", other: "", neverSay: "" });
   for (const kind of ["hospital", "toString", null, undefined]) refused({ kind }, /School or Coaching/);
   refused({ fees: 24000 }, /Fees/);
   assert.equal(typeof institute.readDetails(null), "string");
+});
+
+test("details approved before the new boxes existed stay in use, and nothing seems to wait", () => {
+  const { results: _r, teachers: _t, achievements: _a, other: _o, ...old } = sampleDetails;
+  run("INSERT INTO institute VALUES (1, ?, ?, 'now', 'now')", JSON.stringify(old), JSON.stringify(old));
+  const saved = institute.getInstitute();
+  assert.deepEqual([saved.waiting, saved.draft!.results, saved.approved!.teachers], [false, "", ""]);
+  assert.doesNotMatch(institute.getInstituteInfo(), /Past results|undefined/);
+  institute.saveDraft(read());
+  assert.ok("draft" in (institute.approve(read()) as object));
+  assert.match(institute.getInstituteInfo(), /^Past results: .*42 of our 50/m);
 });
 
 test("empty boxes are left out, and lines stay apart", () => {

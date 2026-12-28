@@ -1,6 +1,5 @@
 /** Answering a call. The session token works for that one call, and only its hash is stored. */
 import { createHash, randomBytes } from "node:crypto";
-import { getBrief } from "../../calls/brief.ts";
 import { linesInUse } from "../../calls/lines.ts";
 import { languages, type Language } from "../../calls/parents.ts";
 import { isTalking, markAnswered, openIncomingCall, releaseStale, ringingCall } from "../../calls/queue.ts";
@@ -8,6 +7,7 @@ import { MAX_LINES, maxCallSeconds, maxIncomingPerDay } from "../../calls/settin
 import type { CallDirection } from "../../calls/types.ts";
 import { one, transaction, type Row } from "../../db.ts";
 import { instituteVariables } from "../../institute/institute.ts";
+import { getCallFacts } from "../../marks/facts.ts";
 import { practiceMode } from "../../notes/config.ts";
 import type { AgentSettings, CallEngine } from "../client/types.ts";
 
@@ -56,7 +56,7 @@ export function answerCall(callJobId: number, guardianId: number, now = new Date
   const ids = idsFor("outgoing");
   if (!ids) return "unready";
 
-  const brief = getBrief(callJobId, now);
+  const brief = getCallFacts(callJobId, now);
   const sessionToken = newToken();
   if (!markAnswered(callJobId, hashToken(sessionToken), now)) return "over";
   return answered(sessionToken, "outgoing", ids, parent, brief);
@@ -77,7 +77,7 @@ export function callIn(guardianId: number, now = new Date()): (AnsweredCall & { 
     const sessionToken = newToken();
     const callJobId = openIncomingCall(guardianId, hashToken(sessionToken), now);
     const parent = one("SELECT * FROM guardians WHERE id = ?", guardianId)!;
-    return { callJobId, ...answered(sessionToken, "incoming", ids, parent, getBrief(callJobId, now)) };
+    return { callJobId, ...answered(sessionToken, "incoming", ids, parent, getCallFacts(callJobId, now)) };
   });
 }
 

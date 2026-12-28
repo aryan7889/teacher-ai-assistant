@@ -97,7 +97,7 @@ test("institute details leave the brief alone: only their own child, under 150 w
   assert.equal(call_brief, before);
   assert.match(call_brief, /Kabir/);
   assert.doesNotMatch(call_brief, /Dev|Sara|Aman|24,000/);
-  assert.ok(countWords(call_brief) < MAX_WORDS);
+  assert.ok(countWords(call_brief.split("\n\n")[0]) < MAX_WORDS);
 });
 
 test("a fee question answered from the details is not left for the teacher, but whether they paid is", async () => {
@@ -139,13 +139,13 @@ test("an upset parent who hangs up before the message still has it waiting, and 
 
 test("with nothing waiting, a question still reaches the teacher and each child's page", async () => {
   const call = open(PRAKASH);
-  assert.equal(call.agent.variables.call_brief, "Parent: Prakash Joshi.");
+  assert.match(call.agent.variables.call_brief, /^Parent: Prakash Joshi\.\n\nTest record/);
   await completeCall(call.callJobId, spoken(call));
   const [need] = listNeedsYou();
   assert.deepEqual([need.guardianName, need.questions.map((q) => q.text), need.readOn], ["Prakash Joshi", ["When is the next parents’ meeting?"], NEHA]);
   const { reached, notReached, replies } = getReport();
   assert.deepEqual([reached, notReached, replies.map((r) => r.students)], [1, 0, [["Neha Joshi"]]]);
-  assert.equal(getTimeline(NEHA)!.timeline.length, 1);
+  assert.equal(getTimeline(NEHA)!.timeline.filter((e) => e.kind === "call").length, 1);
   assert.equal(getTimeline(KABIR)!.timeline.some((e) => e.kind === "call"), false, "not on anybody else's page");
 });
 

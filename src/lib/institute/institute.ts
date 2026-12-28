@@ -34,14 +34,20 @@ export function readDetails(value: unknown): InstituteDetails | string {
   return details;
 }
 
+/** Details saved before a box existed have no text for it. */
+const complete = (json: unknown): InstituteDetails => {
+  const saved = JSON.parse(String(json));
+  return Object.assign({ kind: saved.kind }, ...boxes.map(({ key }) => ({ [key]: saved[key] ?? "" })));
+};
+
 export function getInstitute(): Institute {
   const row = one("SELECT * FROM institute WHERE id = 1");
   if (!row) return { draft: null, approved: null, approvedAt: null, waiting: false };
   return {
-    draft: JSON.parse(String(row.draft)),
-    approved: row.approved === null ? null : JSON.parse(String(row.approved)),
+    draft: complete(row.draft),
+    approved: row.approved === null ? null : complete(row.approved),
     approvedAt: row.approved_at as string | null,
-    waiting: row.draft !== row.approved,
+    waiting: row.approved === null || JSON.stringify(complete(row.draft)) !== JSON.stringify(complete(row.approved)),
   };
 }
 

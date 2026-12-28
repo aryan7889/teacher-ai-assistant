@@ -57,10 +57,17 @@ export default async function HomePage() {
           </section>
         )}
 
-        <Link href={routes.setup} className="group mt-12 flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-white px-5 py-3.5 shadow-card transition hover:bg-sun-light/50 sm:px-6">
+        <Link href={routes.tests} className="group mt-12 flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-white px-5 py-3.5 shadow-card transition hover:bg-sun-light/50 sm:px-6">
+          <span>
+            <span className="block text-lg font-semibold">Tests and marks</span>
+            <span className="text-ink-soft">What the assistant tells parents about results and coming tests</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
+        </Link>
+        <Link href={routes.setup} className="group mt-4 flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-white px-5 py-3.5 shadow-card transition hover:bg-sun-light/50 sm:px-6">
           <span>
             <span className="block text-lg font-semibold">Institute details</span>
-            <span className="text-ink-soft">{waiting ? "A draft is waiting for you to approve it" : approved ? "Approved and in use" : "Tell the assistant your timings, courses and fees"}</span>
+            <span className="text-ink-soft">{waiting ? "A draft is waiting for you to approve it" : approved ? "Approved and in use" : "Tell the assistant your results, teachers, courses and fees"}</span>
           </span>
           <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
         </Link>

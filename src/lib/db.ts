@@ -13,7 +13,7 @@ import { dataFolder } from "./notes/config.ts";
 
 export type Row = Record<string, SQLInputValue>;
 
-const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables];
+const migrations: ((db: DatabaseSync) => void)[] = [notesTables, callTables, otherClasses, handledByTeacher, instituteTables, testTables];
 
 // Next reloads modules while developing. The connection survives that, but new migrations must still run on it.
 const shared = globalThis as { afterBellDb?: DatabaseSync };
@@ -204,4 +204,39 @@ function instituteTables(db: DatabaseSync) {
       transcript TEXT, summary TEXT, course TEXT, questions TEXT NOT NULL DEFAULT '[]', warning TEXT,
       created_at TEXT NOT NULL, handled_at TEXT);
   `);
+}
+
+/** 6. Class tests with marks for each chapter. */
+function testTables(db: DatabaseSync) {
+  db.exec(`
+    -- parts is JSON: [{ chapter, max }]. held_on is a date in India, and starts_at a time or null.
+    CREATE TABLE tests (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('chapter', 'full')),
+      held_on TEXT NOT NULL, starts_at TEXT, parts TEXT NOT NULL, updated_at TEXT NOT NULL);
+
+    -- marks is JSON, one number for each part. Null means absent. No row means not entered.
+    CREATE TABLE test_results (
+      test_id INTEGER NOT NULL REFERENCES tests(id) ON DELETE CASCADE, student_id INTEGER NOT NULL REFERENCES students(id), marks TEXT,
+      PRIMARY KEY (test_id, student_id));
+  `);
+
+  // Invented marks, only for the invented class.
+  const names = ["Aman Gupta", "Dev Nair", "Ishaan Rao", "Kabir Khan", "Neha Joshi", "Riya Sharma", "Riya Verma", "Sara Nair"];
+  const ids = names.map((name, i) => db.prepare("SELECT id FROM students WHERE id = ? AND name = ?").get(i + 1, name)?.id);
+  if (ids.some((id) => id === undefined)) return;
+  const day = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const test = db.prepare("INSERT INTO tests (name, subject, kind, held_on, starts_at, parts, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const result = db.prepare("INSERT INTO test_results VALUES (?, ?, ?)");
+  const add = (name: string, subject: string, kind: "chapter" | "full", days: number, startsAt: string | null, chapters: string[], marks: (number[] | null)[] = []) => {
+    const parts = JSON.stringify(chapters.map((chapter) => ({ chapter, max: 20 })));
+    const { lastInsertRowid } = test.run(name, subject, kind, day(days), startsAt, parts, new Date().toISOString());
+    marks.forEach((each, i) => result.run(lastInsertRowid, ids[i]!, each && JSON.stringify(each)));
+  };
+  add("Unit Test 1", "Maths", "chapter", -38, null, ["Real Numbers", "Polynomials"], [[13, 11], [18, 19], [14, 15], [9, 8], [15, 14], [17, 18], [16, 17], [12, 9]]);
+  add("Unit Test 1", "Science", "chapter", -36, null, ["Light", "Acids and Bases"], [[12, 14], [17, 18], [16, 13], [11, 10], [14, 16], [18, 16], [15, 17], [13, 12]]);
+  add("Half Yearly", "Maths", "full", -24, null, ["Real Numbers", "Polynomials", "Triangles", "Trigonometry"], [[15, 13, 12, 11], [18, 18, 17, 19], [15, 14, 16, 13], [11, 10, 12, 9], [15, 16, 14, 13], [18, 17, 18, 16], [17, 17, 15, 16], [13, 11, 14, 12]]);
+  add("Unit Test 2", "Maths", "chapter", -12, null, ["Trigonometry", "Statistics"], [[16, 14], [19, 18], [15, 17], [12, 11], [15, 16], [18, 19], [18, 17], [14, 13]]);
+  add("Unit Test 2", "Science", "chapter", -10, null, ["Electricity", "Life Processes"], [[15, 16], [18, 19], [14, 16], null, [15, 15], [17, 18], [18, 18], [14, 15]]);
+  add("Unit Test 3", "Maths", "chapter", 7, "15:00", ["Circles", "Probability"]);
+  add("Pre-Board", "Science", "full", 21, "10:00", ["Light", "Acids and Bases", "Electricity", "Life Processes", "Heredity"]);
 }

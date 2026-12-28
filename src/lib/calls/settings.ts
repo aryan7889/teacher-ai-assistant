@@ -17,7 +17,7 @@ export const MAX_LINES = MAX_ACTIVE_CALLS + 1;
 export const maxIncomingPerDay = () => number("MAX_INCOMING_PER_DAY", 5);
 /** There is no PIN on an enquiry, so these protect the credits. */
 export const maxEnquiriesPerDay = () => number("MAX_ENQUIRIES_PER_DAY", 10);
-export const MAX_ENQUIRIES_PER_NUMBER = 2;
+export const maxEnquiriesPerNumber = () => number("MAX_ENQUIRIES_PER_NUMBER", 2);
 export const RING_SECONDS = 30;
 /** After the time limit, before an unfinished call is given up. */
 export const HANG_UP_MARGIN_SECONDS = 30;

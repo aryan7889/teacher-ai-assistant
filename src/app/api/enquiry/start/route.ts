@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   if (typeof input === "string") return problem(input, 400);
   const result = startEnquiry(input);
   if (result === "closed") return problem("Enquiries are not open yet.", 409);
-  if (result === "limit") return problem("We can’t take more calls today. Please try again tomorrow.", 429);
+  if (result === "limit") return problem("The call limit for today has been reached. Please try again tomorrow, or use another number.", 429);
   if (result === "busy") return problem("All lines are busy. Please try again in a few minutes.", 503);
   if (result === "unready") return problem("Calling the assistant isn’t set up yet.", 503);
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });

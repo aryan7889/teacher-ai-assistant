@@ -5,7 +5,7 @@
 import { linesInUse, overIfBegunBefore } from "../calls/lines.ts";
 import { languages, readPhone, type Language } from "../calls/parents.ts";
 import { releaseStale } from "../calls/queue.ts";
-import { MAX_ENQUIRIES_PER_NUMBER, MAX_LINES, maxCallSeconds, maxEnquiriesPerDay } from "../calls/settings.ts";
+import { MAX_LINES, maxCallSeconds, maxEnquiriesPerDay, maxEnquiriesPerNumber } from "../calls/settings.ts";
 import { all, one, run, transaction, type Row } from "../db.ts";
 import { answerOf } from "../learned/learned.ts";
 import { getInstitute, getInstituteInfo } from "../institute/institute.ts";
@@ -84,8 +84,9 @@ export function startEnquiry({ name, phone, language }: EnquiryInput, now = new 
     releaseOld(now);
     releaseStale(now);
     const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
-    const today = one("SELECT count(*) AS n, coalesce(sum(phone = ?), 0) AS same FROM enquiries WHERE created_at > ?", phone, dayAgo)!;
-    if (Number(today.n) >= maxEnquiriesPerDay() || Number(today.same) >= MAX_ENQUIRIES_PER_NUMBER) return "limit";
+    // A call that failed, or in which nobody spoke, doesn't use up the number. It still counts in the total, which protects the credits.
+    const today = one("SELECT count(*) AS n, coalesce(sum(phone = ? AND status <> 'missed'), 0) AS same FROM enquiries WHERE created_at > ?", phone, dayAgo)!;
+    if (Number(today.n) >= maxEnquiriesPerDay() || Number(today.same) >= maxEnquiriesPerNumber()) return "limit";
     if (linesInUse(now) >= MAX_LINES) return "busy";
     const sessionToken = newToken();
     const { lastInsertRowid } = run("INSERT INTO enquiries (name, phone, language, session_token_hash, created_at) VALUES (?, ?, ?, ?, ?)", name, phone, language, hashToken(sessionToken), now.toISOString());

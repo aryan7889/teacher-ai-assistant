@@ -107,10 +107,26 @@ test("the form is checked", () => {
 });
 
 test("one number can call twice a day", () => {
-  for (let i = 0; i < 2; i++) enquiries.completeEnquiry(start(1, after(i)).enquiryId, []);
+  for (let i = 0; i < 2; i++) enquiries.completeEnquiry(start(1, after(i)).enquiryId, [user("Hello")]);
   assert.equal(enquiries.startEnquiry(person(1), after(5)), "limit");
   start(2, after(5));
   start(1, after(86_401));
+});
+
+test("the limit for one number can be changed", () => {
+  process.env.MAX_ENQUIRIES_PER_NUMBER = "3";
+  try {
+    for (let i = 0; i < 3; i++) enquiries.completeEnquiry(start(1, after(i)).enquiryId, [user("Hello")]);
+    assert.equal(enquiries.startEnquiry(person(1), after(5)), "limit");
+  } finally {
+    delete process.env.MAX_ENQUIRIES_PER_NUMBER;
+  }
+});
+
+test("a call that failed doesn't use up the number, but counts in the total", () => {
+  process.env.MAX_ENQUIRIES_PER_DAY = "4";
+  for (let i = 0; i < 4; i++) enquiries.completeEnquiry(start(1, after(i)).enquiryId, i % 2 ? [] : [bot("Hello.")]);
+  assert.equal(enquiries.startEnquiry(person(2), after(5)), "limit", "silent calls can't use up the credits");
 });
 
 test("the whole app takes only so many a day", () => {

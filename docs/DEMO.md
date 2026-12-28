@@ -9,7 +9,7 @@
 5. On a second screen or phone, open `/parent-phone` and connect it with `0000000004` and PIN `1104`. That is Kabir's parent.
 6. Open `/enquiry` in a third tab. It says that enquiries are not open yet. Reload it after you approve the details.
 
-Enquiries are limited to 2 a day for one number and 10 in all, in practice mode too. Use a new invented number each time, or raise `MAX_ENQUIRIES_PER_DAY`.
+Enquiries are limited to 2 a day for one number and 10 in all, in practice mode too. Use a new invented number each time, or raise `MAX_ENQUIRIES_PER_NUMBER` and `MAX_ENQUIRIES_PER_DAY`.
 
 ## Three minutes
 

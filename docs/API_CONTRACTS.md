@@ -284,7 +284,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 - For people who are not parents yet. There is no PIN, and no student or parent data is ever read for it.
 - **Request:** `{ name: string; phone: string; language: "en-IN" | "hi-IN" }`. The name is letters only, at most 40 characters, because it reaches the agent.
 - **Response:** `{ enquiryId: number; sessionToken; engine; maxSeconds; agent }`, the last four as in [`answer`](#post-apicallsidanswer). `call_brief` is always `New enquiry. No student information.` The agent is `SARVAM_ENQUIRY_APP_ID`.
-- **Errors:** 400 for a name, number or language that isn't valid. 409 unless a coaching centre's details are approved. 429 after `MAX_ENQUIRIES_PER_DAY` in 24 hours, or 2 from one number, with the same message for both. 503 when four calls are going on, counting parents, or the agent isn't set up.
+- **Errors:** 400 for a name, number or language that isn't valid. 409 unless a coaching centre's details are approved. 429 after `MAX_ENQUIRIES_PER_DAY` in 24 hours, or `MAX_ENQUIRIES_PER_NUMBER` (2) from one number in which the caller spoke, with the same message for both. 503 when four calls are going on, counting parents, or the agent isn't set up.
 - A parent's number is treated like any other, and nothing says that it is known.
 
 ### POST /api/enquiry/{id}/complete

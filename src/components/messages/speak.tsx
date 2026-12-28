@@ -6,9 +6,10 @@ import { MAX_DICTATION_SECONDS } from "@/lib/messages/types";
 import { ClassRecorder, clock } from "@/lib/recorder";
 
 type Props = {
-  onText: (text: string) => void;
+  /** sample: practice mode, so these are not the speaker's words. */
+  onText: (text: string, sample: boolean) => void;
   className: string;
-  purpose?: "message" | "institute";
+  purpose?: "message" | "institute" | "answer";
   /** Which box it fills, for screen readers, when a page has several. */
   label?: string;
   disabled?: boolean;
@@ -35,10 +36,10 @@ export function Speak({ onText, className, purpose = "message", label, disabled,
 
   const send = useCallback(async (blob: Blob) => {
     setWriting(true);
-    const response = await fetch(`/api/messages/dictate${purpose === "institute" ? "?for=institute" : ""}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob }).catch(() => null);
+    const response = await fetch(`/api/messages/dictate${purpose === "message" ? "" : `?for=${purpose}`}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob }).catch(() => null);
     const result = await response?.json().catch(() => null);
     setWriting(false);
-    if (response?.ok && result?.text) deliver.current(result.text);
+    if (response?.ok && result?.text) deliver.current(result.text, result.sample === true);
     else setFailed(result?.error ?? "The app can’t be reached. Check that it is running, then try again.");
   }, [purpose]);
 

@@ -11,7 +11,7 @@ export const REPEAT_DAYS = 28;
 
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const plain = (text: string) => words(text).join(" ");
-const contains = (text: string, phrase: string) => !!plain(phrase) && ` ${plain(text)} `.includes(` ${plain(phrase)} `);
+export const contains = (text: string, phrase: string) => !!plain(phrase) && ` ${plain(text)} `.includes(` ${plain(phrase)} `);
 const firstName = (student: Student) => student.name.split(" ")[0];
 
 /** Students a spoken name could mean. A full name or alias beats a shared first name. */

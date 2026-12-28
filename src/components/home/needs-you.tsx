@@ -16,7 +16,7 @@ export function NeedsYouList({ items }: { items: NeedsYou[] }) {
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<NeedsYou | null>(null);
   /** The parent whose question was just answered. */
-  const [answered, setAnswered] = useState<string | null>(null);
+  const [answered, setAnswered] = useState<{ name: string; remembered: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const router = useRouter();
 
@@ -56,7 +56,7 @@ export function NeedsYouList({ items }: { items: NeedsYou[] }) {
         {answered && (
           <p className="mt-4 flex items-center gap-3 rounded-2xl bg-sun-light/70 px-5 py-3">
             <Check className="size-5 shrink-0" aria-hidden />
-            <span>Your answer is in {answered}’s next call. <Link href={routes.calls} className="font-semibold text-blazer underline underline-offset-4">Open the call list</Link></span>
+            <span>Your answer is in {answered.name}’s next call. <Link href={routes.calls} className="font-semibold text-blazer underline underline-offset-4">Open the call list</Link>{answered.remembered && <span className="block">The assistant now gives it to everybody who asks. <Link href={`${routes.setup}#learned`} className="font-semibold text-blazer underline underline-offset-4">See learned answers</Link></span>}</span>
           </p>
         )}
       </div>
@@ -69,9 +69,9 @@ export function NeedsYouList({ items }: { items: NeedsYou[] }) {
             {item.guardianName && <p className="text-ink-soft">Parent of {names.format(item.students)}</p>}
             <p className="mt-1.5 text-lg leading-relaxed">{item.reason}</p>
             {item.questions.map((q) => (
-              <Answer key={q.id} question={q} guardianName={item.guardianName!} onSent={() => {
+              <Answer key={q.id} question={q} guardianName={item.guardianName!} onSent={(remembered) => {
                 setLast(null);
-                setAnswered(item.guardianName);
+                setAnswered({ name: item.guardianName!, remembered });
                 router.refresh();
               }} />
             ))}

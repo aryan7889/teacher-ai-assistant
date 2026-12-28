@@ -10,6 +10,14 @@ const readingTime = (text: string) => 700 + text.split(/\s+/).length * 150;
 /** One line of the approved institute details, word for word. */
 const fact = (info: string, label: string) => info.split("\n").find((line) => line.startsWith(`${label}: `))?.slice(label.length + 2);
 
+/** What the team has already answered to exactly this question. */
+const learned = (info: string, question: string) => info.split("\n").find((line) => line.startsWith(`Q: ${question} A: `))?.slice(`Q: ${question} A: `.length);
+/** The question, then the team's answer if there is one, or else the promise to ask. */
+const ask = (info: string, question: string, otherwise: string): [Role, string][] => {
+  const answer = learned(info, question);
+  return [["user", question], ["bot", answer ? `${answer} Goodbye.` : otherwise]];
+};
+
 /** A new student, who is told approved facts and then asks for something nobody approved. */
 export function mockEnquiry({ institute_info }: AgentSettings["variables"]): [Role, string][] {
   const unknown = "I don’t have that information. I’ll pass your question to our team.";
@@ -23,8 +31,7 @@ export function mockEnquiry({ institute_info }: AgentSettings["variables"]): [Ro
     ["bot", fact(institute_info, "Past results") ?? unknown],
     ["user", "Who are the teachers?"],
     ["bot", fact(institute_info, "Teachers") ?? unknown],
-    ["user", "Can you give me 50 percent off?"],
-    ["bot", "I can’t promise that. I’ll pass your question to our team. They will call you back. Goodbye."],
+    ...ask(institute_info, "Can you give me 50 percent off?", "I can’t promise that. I’ll pass your question to our team. They will call you back. Goodbye."),
   ];
 }
 
@@ -45,8 +52,7 @@ export function mockScript({ guardian_name, call_brief, institute_info }: AgentS
       ["bot", "There is nothing new from the teacher right now. Is there anything I can ask for you?"],
       ...aboutTests,
       ...aboutFees,
-      ["user", "When is the next parents’ meeting?"],
-      ["bot", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."],
+      ...ask(institute_info, "When is the next parents’ meeting?", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."),
     ];
   }
   if (!points.length) return [...script, ["bot", "Thank you. The teacher will call you back. Goodbye."]];
@@ -57,8 +63,7 @@ export function mockScript({ guardian_name, call_brief, institute_info }: AgentS
   if (asks) {
     return [
       ...script,
-      ["user", "Can I pay the fee online?"],
-      ["bot", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."],
+      ...ask(institute_info, "Can I pay the fee online?", "I don’t have that information. I’ll pass your question to the teacher. Goodbye."),
     ];
   }
   return [

@@ -7,6 +7,7 @@ import { languages, readPhone, type Language } from "../calls/parents.ts";
 import { releaseStale } from "../calls/queue.ts";
 import { MAX_ENQUIRIES_PER_NUMBER, MAX_LINES, maxCallSeconds, maxEnquiriesPerDay } from "../calls/settings.ts";
 import { all, one, run, transaction, type Row } from "../db.ts";
+import { answerOf } from "../learned/learned.ts";
 import { getInstitute, getInstituteInfo } from "../institute/institute.ts";
 import * as practice from "../notes/practice.ts";
 import { SAFETY_LIMIT } from "../notes/rules.ts";
@@ -27,6 +28,8 @@ export type Enquiry = EnquiryInput & {
   course: string | null;
   /** What the assistant could not answer. */
   questions: string[];
+  /** What the team has already answered to each of them, or null. In the same order. */
+  answers: (string | null)[];
   /** Why staff should look at this one first. */
   warning: string | null;
   createdAt: string;
@@ -139,11 +142,26 @@ export async function checkEnquiry(id: number) {
   run("UPDATE enquiries SET summary = ?, course = ?, questions = ?, warning = ? WHERE id = ?", summary, course, JSON.stringify(questions), warning, id);
 }
 
-const toEnquiry = (row: Row): Enquiry => ({
+const toEnquiry = (row: Row): Enquiry => {
+  const questions: string[] = JSON.parse(String(row.questions));
+  const known: Record<string, number> = JSON.parse(String(row.known));
+  return {
   id: Number(row.id), name: String(row.name), phone: String(row.phone), language: row.language as Language, status: row.status as Enquiry["status"],
   conversation: row.transcript === null ? [] : JSON.parse(String(row.transcript)),
-  summary: row.summary as string | null, course: row.course as string | null, questions: JSON.parse(String(row.questions)), warning: row.warning as string | null, createdAt: String(row.created_at), handledAt: row.handled_at as string | null,
-});
+  summary: row.summary as string | null, course: row.course as string | null, questions, answers: questions.map((question) => (Object.hasOwn(known, question) ? answerOf(known[question]) : undefined) ?? null), warning: row.warning as string | null, createdAt: String(row.created_at), handledAt: row.handled_at as string | null,
+  };
+};
+
+const questionsOf = (id: number): string[] => JSON.parse(String(one("SELECT questions FROM enquiries WHERE id = ?", id)?.questions ?? "[]"));
+export const hasQuestion = (id: number, question: string) => questionsOf(id).includes(question);
+
+/** Notes which learned answer belongs to a question from this enquiry. */
+export function setKnown(id: number, question: string, learnedId: number) {
+  transaction(() => {
+    const known = JSON.parse(String(one("SELECT known FROM enquiries WHERE id = ?", id)?.known ?? "{}"));
+    run("UPDATE enquiries SET known = ? WHERE id = ?", JSON.stringify({ ...known, [question]: learnedId }), id);
+  });
+}
 
 /** Newest first. */
 export function listEnquiries(now = new Date()): Enquiry[] {

@@ -342,9 +342,57 @@ test("a Hindi question the assistant passes on is kept, in either script and wor
 });
 
 test("in practice, a spoken sentence about a batch still gives a short course name", async () => {
-  const spoken = { ...sampleDetails, courses: await practice.dictate(true) };
+  const spoken = { ...sampleDetails, courses: await practice.dictate("institute") };
   institute.saveDraft(spoken);
   institute.approve(spoken);
   await finish(1, mockEnquiry(start(2).agent.variables).map(([role, content]) => ({ role, content })));
   assert.equal(enquiries.listToCallBack(now)[0].course, "Class 11 Science");
+});
+
+/** Sarvam reading an enquiry: `listed` is what the report names, and the rest answers each check. */
+function reader(listed: string, check: (question: string) => { asked: number; open: number } | null, same: (a: string, b: string) => number = () => 0, general = "What happens when a batch is full?") {
+  real();
+  process.env.SARVAM_API_KEY = "test-key";
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(String(init!.body));
+    if (String(url).endsWith("/v2/embeddings")) return Response.json({ data: body.input.map((_: string, index: number) => ({ index, embedding: [1, 0] })) });
+    if (String(url).endsWith("/v2/chat/completions")) return Response.json({ choices: [{ finish_reason: "stop", message: { content: body.messages[0].content.startsWith("You get questions") ? general : `Summary: Asked about batches.\nCourse: -\nQuestions: ${listed}` } }] });
+    const state = JSON.parse(body.state);
+    if (body.questions.over_promise) return Response.json({ answers: { safety: { noul: 0 }, upset: { noul: 0 }, over_promise: { noul: 0 } } });
+    if (state.question_1) return Response.json({ answers: { result: { noul: same(state.question_1, state.question_2) } } });
+    const result = check(state.question);
+    return result ? Response.json({ answers: { asked: { noul: result.asked }, open: { noul: result.open } } }) : new Response("no", { status: 400 });
+  };
+}
+const openAfter = async (n: number) => {
+  await finish(n, [user("What if there are 28 children?"), bot("Let me see.")]);
+  return enquiries.listEnquiries()[0].questions;
+};
+
+test("the team never gets a question that was answered in the call, or that the assistant asked", async () => {
+  const checks: Record<string, { asked: number; open: number } | null> = {
+    "How many floors are there?": { asked: 0.95, open: 0.03 }, "How do I take admission?": { asked: 0.03, open: 0.91 }, "Do you teach dance?": { asked: 0.95, open: 0.97 },
+  };
+  reader(Object.keys(checks).join(" | "), (question) => checks[question]);
+  assert.deepEqual(await openAfter(1), ["Do you teach dance?"]);
+});
+
+test("a question that can't be checked stays with the team", async () => {
+  const logged = console.error;
+  console.error = () => {};
+  reader("Is there a canteen?", () => null);
+  try {
+    assert.deepEqual(await openAfter(1), ["Is there a canteen?"]);
+  } finally {
+    console.error = logged;
+  }
+});
+
+test("what-if questions with other numbers become one, but two classes stay two", async () => {
+  const open = () => ({ asked: 0.95, open: 0.95 });
+  const batch = (text: string) => /children/.test(text);
+  reader("What if there are 28 children? | What is the fee for Class 11? | What if there are 30 children? | What is the fee for Class 12? | What if there are 37 children?", open, (a, b) => (batch(a) && batch(b) ? 0.8 : 0.04));
+  assert.deepEqual(await openAfter(1), ["What happens when a batch is full?", "What is the fee for Class 11?", "What is the fee for Class 12?"]);
+  reader("What if there are 28 children? | What if there are 30 children?", open, () => 0.8, "Two lines\nof text");
+  assert.deepEqual(await openAfter(2), ["What if there are 28 children?"], "their own words when the general ones are unusable");
 });

@@ -19,12 +19,24 @@ export function readTranscript(text: string): SpokenLine[] | null {
 
 /** "I'll pass your question to…", in the languages the agents speak. Hindi may be written in either script, with the words in either order. */
 const question = "question|savaal|sawaal|sawal|सवाल|प्रश्न";
-const people = { teacher: "teacher|shikshak|टीचर|शिक्षक|शिक्षिका|अध्यापक|अध्यापिका", team: "team|टीम" };
-const word = (words: string) => `(?<![\\p{L}\\p{M}])(?:${words})(?![\\p{L}])`;
+const people = {
+  teacher: "teacher|shikshak|टीचर|शिक्षक|शिक्षिका|अध्यापक|अध्यापिका|टीचर(?:कडे|ला|ना)|शिक्षकां(?:कडे|ना)",
+  team: "team|टीम|टीम(?:कडे|ला)",
+};
+/** Beginnings of words, because these languages join endings to them. Bengali, Gujarati, Kannada, Malayalam, Tamil, Telugu. */
+const questionStems = "প্রশ্ন|પ્રશ્ન|સવાલ|ಪ್ರಶ್ನೆ|ചോദ്യ|கேள்வி|ప్రశ్న";
+const peopleStems = {
+  teacher: "টিচার|শিক্ষক|শিক্ষিকা|ટીચર|શિક્ષક|ಟೀಚರ್|ಶಿಕ್ಷಕ|ടീച്ച|അധ്യാപ|டீச்ச|ஆசிரிய|టీచర్|ఉపాధ్యాయ",
+  team: "টিম|ટીમ|ಟೀಮ್|ತಂಡ|ടീം|ടീമ|டீம்|டீமு|குழு|టీమ్|బృంద",
+};
+const start = "(?<![\\p{L}\\p{M}])";
+const word = (words: string) => `${start}(?:${words})(?![\\p{L}])`;
+const either = (words: string, stems: string) => `(?:${word(words)}|${start}(?:${stems}))`;
 
 /** What the agent is told to say when it doesn't know. If the model then lists no question, the caller's words are kept. */
 export function promisedQuestions(lines: SpokenLine[], to: "teacher" | "team") {
-  const promise = new RegExp(`${word(question)}.*${word(people[to])}|${word(people[to])}.*${word("savaal|sawaal|sawal|सवाल|प्रश्न")}`, "iu");
+  const person = either(people[to], peopleStems[to]);
+  const promise = new RegExp(`${either(question, questionStems)}.*${person}|${person}.*${either("savaal|sawaal|sawal|सवाल|प्रश्न", questionStems)}`, "iu");
   return [...new Set(lines.flatMap(({ role, content }, i) => {
     if (role !== "bot" || !promise.test(content)) return [];
     return lines.slice(0, i).findLast((line) => line.role !== "bot")?.content ?? [];

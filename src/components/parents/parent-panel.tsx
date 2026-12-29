@@ -3,10 +3,10 @@
 import { KeyRound, Phone, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import type { Language, Parent } from "@/lib/calls/parents";
+import type { Parent } from "@/lib/calls/parents";
+import { languageList, languages, menuLabel } from "@/lib/languages";
 import type { Student } from "@/lib/notes/types";
 
-const languages: Record<Language, string> = { "en-IN": "English", "hi-IN": "Hindi" };
 const small = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 font-semibold transition duration-300 ease-settle active:scale-[0.98] disabled:opacity-60";
 const outline = `${small} border border-ink/20 bg-white hover:border-ink/50`;
 const solid = `${small} bg-ink text-white hover:bg-blazer`;
@@ -81,7 +81,7 @@ export function ParentPanel({ student, parent, onSaved }: { student: Student; pa
           <div>
             <label htmlFor={`${id}-language`} className="font-semibold">Language for calls</label>
             <select id={`${id}-language`} name="language" defaultValue={parent?.language ?? "en-IN"} className={field}>
-              {Object.entries(languages).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              {languageList.map((language) => <option key={language.code} value={language.code}>{menuLabel(language)}</option>)}
             </select>
           </div>
         </div>

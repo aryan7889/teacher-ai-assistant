@@ -59,7 +59,7 @@ export function readEnquiry(value: unknown): EnquiryInput | string {
   if (!NAME.test(plain) || plain.length > MAX_NAME) return `Enter your name, with letters only and at most ${MAX_NAME} of them.`;
   const number = typeof phone === "string" ? readPhone(phone) : null;
   if (!number) return "Enter a 10-digit mobile number.";
-  if (typeof language !== "string" || !Object.hasOwn(languages, language)) return "Choose English or Hindi.";
+  if (typeof language !== "string" || !Object.hasOwn(languages, language)) return "Choose a language.";
   return { name: plain, phone: number, language: language as Language };
 }
 

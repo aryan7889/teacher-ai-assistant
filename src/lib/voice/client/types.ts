@@ -1,5 +1,7 @@
 /** Shared by every call engine and Parent Phone. See docs/API_CONTRACTS.md before changing anything here. */
 
+import type { LanguageName } from "../../languages.ts";
+
 /** Which engine plays the call. The server decides, in its reply to `answer`. */
 export type CallEngine = "mock" | "voice_agents";
 
@@ -8,7 +10,7 @@ export type AgentSettings = {
   workspaceId: string;
   appId: string;
   /** Sarvam's name for the language, not a code such as en-IN. */
-  language: "English" | "Hindi";
+  language: LanguageName;
   /** What the assistant says first. The screen shows it, because Sarvam sends no caption for it. */
   greeting: string;
   variables: {

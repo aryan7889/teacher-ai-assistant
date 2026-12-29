@@ -115,7 +115,7 @@ type ReplyType = "agreed" | "declined" | "already_done" | "asked_question" | "up
 
 ### PUT /api/students/{id}/parent
 - Saves the student's parent, or corrects the one they have. A correction also shows for brothers and sisters.
-- **Request:** `{ name: string; phone: string; language: "en-IN" | "hi-IN"; sameParent?: boolean }`
+- **Request:** `{ name: string; phone: string; language: Language; sameParent?: boolean }`
 - **Response:** `{ name: string; pin: string | null }`. `pin` is set only for a new parent and can never be read again. Feedback approved in the last 7 days joins the call list.
 - **Errors:** 400 for a name, number or language that isn't valid. 404. 409 `{ error, taken: { name, students } }` when the number is already saved; send it again with `sameParent: true` to link that parent.
 
@@ -257,7 +257,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
   ```ts
   type AgentSettings = {
     orgId: string; workspaceId: string; appId: string;
-    language: "English" | "Hindi";
+    language: LanguageName;   // "English", "Hindi", "Tamil"…
     greeting: string;   // what the assistant says first
     variables: { guardian_name: string; call_brief: string; institute_name: string; institute_info: string };
   };
@@ -282,7 +282,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 
 ### POST /api/enquiry/start
 - For people who are not parents yet. There is no PIN, and no student or parent data is ever read for it.
-- **Request:** `{ name: string; phone: string; language: "en-IN" | "hi-IN" }`. The name is letters only, at most 40 characters, because it reaches the agent.
+- **Request:** `{ name: string; phone: string; language: Language }`. The name is letters only, at most 40 characters, because it reaches the agent.
 - **Response:** `{ enquiryId: number; sessionToken; engine; maxSeconds; agent }`, the last four as in [`answer`](#post-apicallsidanswer). `call_brief` is always `New enquiry. No student information.` The agent is `SARVAM_ENQUIRY_APP_ID`.
 - **Errors:** 400 for a name, number or language that isn't valid. 409 unless a coaching centre's details are approved. 429 after `MAX_ENQUIRIES_PER_DAY` in 24 hours, or `MAX_ENQUIRIES_PER_NUMBER` (2) from one number in which the caller spoke, with the same message for both. 503 when four calls are going on, counting parents, or the agent isn't set up.
 - A parent's number is treated like any other, and nothing says that it is known.
@@ -308,7 +308,7 @@ Pairing, ringing, answering and completing a call are built, for practice calls.
 - **Source (D5):** `@sarvam/voice-agents-sdk` 0.0.42, `dist/modules/socket-manager.js`. Confirmed by real calls on Dec 26. Working example: `scripts/try-voice-agent/server.mjs`.
 - **Learned from the real calls:**
   - Voice Agents needs its own key, from Settings, API Key in its dashboard. The key for speech and chat is refused with 401.
-  - `initial_language_name` is `"English"` or `"Hindi"`, not `en-IN` or `hi-IN`.
+  - `initial_language_name` is a name such as `"English"` or `"Tamil"`, not a code such as `en-IN`. The languages and both forms are in `src/lib/languages.ts`. The package also accepts Punjabi and Odia, but the agent said fees wrongly in them.
   - "App not found for the interaction type" (404) also means that the agent has no committed version.
   - The greeting arrives as sound without a caption. So the app sends its own as `initial_bot_message`, shows it, and puts it first in `transcript`. The greeting in the dashboard is then not used.
   - An agent whose variable has another name, such as `Institute_info`, never gets the value, and no error says so.

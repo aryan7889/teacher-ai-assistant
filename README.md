@@ -9,7 +9,7 @@ After class, a teacher becomes a call centre: one parent about a missed test, an
 ## What it does
 
 - **Speak once after class.** After Bell writes one note per student. The teacher checks and approves each one.
-- **Parents are called,** most urgent first, one call per parent even with two children, in English or Hindi. They can also call in with a PIN.
+- **Parents are called,** most urgent first, one call per parent even with two children, in the parent's language: English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Tamil or Telugu. They can also call in with a PIN.
 - **New students can ask about courses, timings and fees** without a PIN. The assistant uses only details the owner has approved.
 - **It knows when to stop.** It is told never to guess or promise a discount. Unanswered questions, upset callers and possible danger go to a person, first in the report.
 
@@ -38,7 +38,7 @@ flowchart TD
 | Sarvam 105B, chat | Drafting notes, summarising calls, listing unanswered questions | Writes simple English from a mixed-language conversation |
 | Sarvam Prism, decisions | Is it urgent? Is it a safety matter? Do the quotes support the note? Did the assistant over-promise? | Gives a score, so ordinary code can apply a fixed limit |
 | EmbeddingGemma 2, embeddings | Finding questions the team has already answered, in other words or another language | Compares meaning. Prism then checks that the answer really fits |
-| Voice Agents | Talking with parents and new students, in the browser | A live conversation in English or Hindi |
+| Voice Agents | Talking with parents and new students, in the browser | A live conversation in nine languages |
 
 The models draft and score. **Ordinary code decides** who is called, what may be said and when a person must step in.
 
@@ -95,7 +95,8 @@ Open http://localhost:3000. [docs/DEMO.md](docs/DEMO.md) walks through everythin
 - Calls happen in the browser, not on the phone network. A parent opens `/parent-phone`, and a new student opens `/enquiry`.
 - One institute and one teacher password per installation. Data is one SQLite file, so run one copy.
 - The assistant can still say something wrong. The check after the call warns staff, but can't take it back.
-- English and Hindi only.
+- Calls work in nine languages, but the screens are in English. Punjabi and Odia are left out, because the assistant said fees wrongly in them.
+- The greetings in the seven newest languages have not been checked by native speakers.
 
 ## Where things are
 

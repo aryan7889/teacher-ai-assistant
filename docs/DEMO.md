@@ -25,7 +25,7 @@ Enquiries are limited to 2 a day for one number and 10 in all, in practice mode 
 | 2:30 | Report: the parent's question, then New enquiries | "The discount request is waiting for a person." |
 | 2:50 | Report | "Speak once. Parents and new students get answers. A person steps in when it matters." |
 
-In practice mode each call lasts about 20 seconds, has no sound, and is in English even if Hindi is chosen. The screen says that it is a practice call. **Don't present it as a real one.**
+In practice mode each call lasts about 20 seconds, has no sound, and is in English whatever language is chosen. The screen says that it is a practice call. **Don't present it as a real one.**
 
 Run it three times in a row before recording. Keep a recorded backup.
 
@@ -49,7 +49,7 @@ Set up the [three agents](SARVAM_AGENTS.md) first. Try these before the demo:
 
 **Problem:** After class, teachers spend their evenings calling parents, or parents hear nothing until the exam. Coaching centres also miss new students who call when nobody is at the desk.
 
-**Solution:** The teacher speaks feedback once. Sarvam turns it into one note per student, which the teacher checks and approves. A voice assistant then calls each parent, most urgent first, in English or Hindi, and parents can call in with a PIN. The owner also approves timings, courses and fees, so new students get answers without a PIN. The assistant is told never to guess or promise a discount: what it can't answer goes to a person.
+**Solution:** The teacher speaks feedback once. Sarvam turns it into one note per student, which the teacher checks and approves. A voice assistant then calls each parent, most urgent first, in one of nine languages, and parents can call in with a PIN. The owner also approves timings, courses and fees, so new students get answers without a PIN. The assistant is told never to guess or promise a discount: what it can't answer goes to a person.
 
 **Sarvam products:** Saaras v4 and Dictate for speech, Sarvam 105B for notes and summaries, Prism for decisions, EmbeddingGemma 2 for finding answers the team already gave, Voice Agents for the conversations.
 

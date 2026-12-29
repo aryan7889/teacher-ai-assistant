@@ -21,8 +21,8 @@ const features: Feature[] = [
     span: "lg:col-span-5",
   },
   {
-    title: "In English or Hindi",
-    description: "New parents choose their language and talk on your enquiry page. They need no app and no PIN.",
+    title: "In Nine Languages",
+    description: "New parents pick English, Hindi, Tamil, Bengali, Marathi or four more, and talk on your enquiry page. No app and no PIN.",
     icon: Languages,
     visual: <LanguageVisual />,
     span: "lg:col-span-5",

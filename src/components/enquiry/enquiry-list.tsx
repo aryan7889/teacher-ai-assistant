@@ -8,6 +8,7 @@ import { Conversation } from "@/components/calls/conversation";
 import { SaveAnswer } from "@/components/learned/save-answer";
 import { primary, secondary } from "@/components/notes/review";
 import type { Enquiry } from "@/lib/enquiries/enquiries";
+import { languages } from "@/lib/languages";
 import { routes } from "@/lib/site";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -61,7 +62,7 @@ export function EnquiryList({ items }: { items: Enquiry[] }) {
           <li key={item.id} className={`rounded-3xl p-5 shadow-card sm:p-6 ${item.warning ? "bg-[#f8dfd8]" : "bg-white"}`}>
             {item.warning && <p className="mb-1 flex items-start gap-2 font-semibold text-[#8a2e1d]"><ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />{item.warning}</p>}
             <h3 className="break-words text-xl font-semibold tracking-tight">{[item.name, item.course].filter(Boolean).join(" · ")}</h3>
-            <p className="text-ink-soft"><time dateTime={item.createdAt}>{when(item.createdAt)}</time>{item.language === "hi-IN" && ". Speaks Hindi"}</p>
+            <p className="text-ink-soft"><time dateTime={item.createdAt}>{when(item.createdAt)}</time>{item.language !== "en-IN" && `. Speaks ${languages[item.language]}`}</p>
             {about(item) && <p className="mt-1.5 text-lg leading-relaxed">{about(item)}</p>}
             {item.questions.map((question, i) => (
               <div key={i} className="mt-2 text-lg">

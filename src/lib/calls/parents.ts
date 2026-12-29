@@ -1,12 +1,11 @@
 /** Saving, correcting and removing a student's parent. */
 import { randomInt } from "node:crypto";
+import { languages, type Language } from "../languages.ts";
 import { all, hashPin, one, run, transaction, type Row } from "../db.ts";
 import { listApproved } from "../notes/store.ts";
 import { queueNotes, removeStudentFromCalls } from "./queue.ts";
 
-/** The demo languages (spec). */
-export const languages = { "en-IN": "English", "hi-IN": "Hindi" } as const;
-export type Language = keyof typeof languages;
+export { languages, type Language };
 export type ParentInput = { name: string; phone: string; language: Language };
 export type Parent = ParentInput & { id: number; students: string[] };
 

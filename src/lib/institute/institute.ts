@@ -4,6 +4,7 @@ import { one, run, transaction } from "../db.ts";
 import { learnedInfo } from "../learned/learned.ts";
 import { otherNames } from "../notes/rules.ts";
 import { listStudents } from "../notes/store.ts";
+import type { LanguageName } from "../languages.ts";
 import { withHindiAmounts } from "./hindi-amounts.ts";
 import { boxes, kindLabels, MAX_BOX, MAX_WORDS, required, type Institute, type InstituteDetails, type InstituteKind } from "./types.ts";
 
@@ -82,7 +83,7 @@ export function getInstituteInfo() {
 }
 
 /** For the agent's greeting and answers. The same for every call in one language, whoever is calling. */
-export function instituteVariables(language: "English" | "Hindi") {
+export function instituteVariables(language: LanguageName) {
   const info = getInstituteInfo();
   return { institute_name: getInstitute().approved?.name ?? "your institute", institute_info: language === "Hindi" ? withHindiAmounts(info) : info };
 }

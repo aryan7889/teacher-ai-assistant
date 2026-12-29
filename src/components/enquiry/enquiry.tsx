@@ -6,6 +6,7 @@ import { complete, startEnquiry } from "@/components/parent-phone/api";
 import { field, InCall, Problem, round, type Line } from "@/components/parent-phone/in-call";
 import { Logo } from "@/components/ui/logo";
 import type { StartedEnquiry } from "@/lib/enquiries/enquiries";
+import { languageList, menuLabel } from "@/lib/languages";
 import { startCall } from "@/lib/voice/client/start-call";
 import type { EndReason } from "@/lib/voice/client/types";
 import { askForMicrophone } from "@/lib/voice/client/voice-agents";
@@ -92,17 +93,10 @@ export function EnquiryCall({ institute, real }: { institute: string; real: bool
             <input id={`${id}-name`} name="name" autoComplete="name" required maxLength={40} className={field} />
             <label htmlFor={`${id}-phone`} className="mt-5 block text-lg font-semibold">Mobile number</label>
             <input id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={20} className={field} />
-            <fieldset className="mt-5">
-              <legend className="text-lg font-semibold">Language</legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-3">
-                {[["en-IN", "English"], ["hi-IN", "हिन्दी"]].map(([code, label]) => (
-                  <label key={code} lang={code} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-white/40 px-4 text-xl font-semibold has-checked:border-sun has-checked:bg-white/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sun">
-                    <input type="radio" name="language" value={code} defaultChecked={code === "en-IN"} className="size-5 accent-sun" />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <label htmlFor={`${id}-language`} className="mt-5 block text-lg font-semibold">Language</label>
+            <select id={`${id}-language`} name="language" defaultValue="en-IN" className={field}>
+              {languageList.map((language) => <option key={language.code} value={language.code} className="bg-white text-ink">{menuLabel(language)}</option>)}
+            </select>
             <p className="mt-6 text-lg text-white/85">An AI assistant will answer. The conversation is saved so that our team can call you back. If you are under 18, please ask a parent to call.</p>
             {problem && <Problem>{problem}</Problem>}
             <button type="submit" disabled={busy} className={`${round} mt-7 bg-[#a8e0b9] text-ink hover:bg-[#c0ebcd]`}><Phone className="size-6" aria-hidden />{busy ? "Calling…" : "Call the Assistant"}</button>

@@ -55,7 +55,7 @@ export function Hero() {
           <div className="pointer-events-auto animate-rise" style={{ animationDelay: "0.6s" }}>
             <p className="max-w-xl text-lg leading-relaxed text-white/90">{site.description}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href={routes.getStarted} className="max-sm:flex-1">
+              <ButtonLink href={routes.getStarted} className="max-sm:w-full">
                 Get Started
                 <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
               </ButtonLink>
@@ -65,7 +65,8 @@ export function Hero() {
                 <Phone className="size-5" aria-hidden />
                 Talk to the Assistant
               </ButtonLink>
-              <ButtonLink href="#features" variant="glass" className="max-sm:flex-1">
+              {/* Only where there is room: the menu leads there too. */}
+              <ButtonLink href="#features" variant="glass" className="max-xl:hidden">
                 Explore Features
               </ButtonLink>
             </div>

@@ -51,9 +51,13 @@ Set up the [three agents](SARVAM_AGENTS.md) first. Try these before the demo:
 
 **Solution:** The teacher speaks feedback once. Sarvam turns it into one note per student, which the teacher checks and approves. A voice assistant then calls each parent, most urgent first, in English or Hindi, and parents can call in with a PIN. The owner also approves timings, courses and fees, so new students get answers without a PIN. The assistant is told never to guess or promise a discount: what it can't answer goes to a person.
 
-**Sarvam products:** Saaras v4 and Dictate for speech, Sarvam 105B for notes and summaries, Prism for decisions, Voice Agents for the conversations.
+**Sarvam products:** Saaras v4 and Dictate for speech, Sarvam 105B for notes and summaries, Prism for decisions, EmbeddingGemma 2 for finding answers the team already gave, Voice Agents for the conversations.
 
 **What makes it different:** Approval comes first. The models draft and score, while ordinary code decides who is called and what may be said. A new caller can't get student data, because it is never loaded for them.
+
+**Memory (RAG):** The team answers a general question once. When it comes back in other words, or in Hindi, embeddings find the closest saved answers and Prism checks that one really fits. Then the assistant says it in that parent's next call. If unsure, a person answers.
+
+**What's next:** Core Memory, a checked library of general education questions (Olympiads, JEE, NEET, boards, study habits), shared by every institute and searched during the call. Not built yet.
 
 ## Checklist
 

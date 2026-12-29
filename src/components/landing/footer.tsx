@@ -24,7 +24,7 @@ export function Footer() {
             Get your evening back.
           </h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/80">
-            Speak once in class. After Bell makes the calls and brings you the replies.
+            For schools and coaching centres. After Bell talks to parents and brings you what needs a person.
           </p>
           <ButtonLink href={routes.getStarted} className="mt-9">
             Get Started

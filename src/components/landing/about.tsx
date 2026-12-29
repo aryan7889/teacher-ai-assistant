@@ -4,7 +4,7 @@ import { Reveal } from "@/components/ui/reveal";
 const beliefs = [
   { title: "You approve every note", body: "Nothing reaches a parent until you say so." },
   { title: "Their child, and only their child", body: "Names of other students are taken out, and children are never compared." },
-  { title: "It says it is an AI, and it never guesses", body: "If the answer is not in your approved notes, the question comes to you." },
+  { title: "It says it is an AI, and it never guesses", body: "If a fact about a child or your institute is not in what you approved, the question comes to you." },
   { title: "Serious matters stay with you", body: "Danger, bullying or a medical problem is never passed on by a machine. You are told to handle it personally." },
 ];
 
@@ -28,8 +28,8 @@ export function About() {
             The words are yours. After Bell makes the calls.
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-ink-soft">
-            Every evening, teachers become a call centre. After Bell takes over the dialling and the repeating, and
-            keeps the decisions with the person who knows the class.
+            Every evening, teachers and coaching centres become call centres. After Bell takes over the dialling and
+            the repeating, and keeps the decisions with the people who know the students.
           </p>
           <dl className="mt-10 space-y-6">
             {beliefs.map(({ title, body }) => (

@@ -42,6 +42,32 @@ flowchart TD
 
 The models draft and score. **Ordinary code decides** who is called, what may be said and when a person must step in.
 
+## Memory: RAG today, and what comes next
+
+RAG (retrieval-augmented generation) means finding the right saved facts first, then letting the model speak from them.
+
+**Working today: answers it has learned.** When the team answers a general question, they can save it for everybody. After each call, the questions that stayed open are matched against those answers:
+
+```mermaid
+flowchart LR
+    Q["Open question, in any wording, English or Hindi"] --> E["EmbeddingGemma 2: the 3 closest saved answers"]
+    E --> F{"Prism: does the answer really fit?"}
+    F -- "Yes, 0.85 or more" --> U["Parent: the assistant says it in their next call. Enquiry: the team sees it, ready for the call back"]
+    F -- "No, or unsure" --> T["The team answers, and can save it"]
+    T --> S[("Learned answers and their vectors, in SQLite")]
+    S --> E
+```
+
+Why two steps? In our test, "fee for Class 11" was 0.97 close to "fee for Class 12". Closeness alone would give the wrong fee, so a second check decides. The saved answers are only the team's own words, never a model's, and can't name a student or parent. The code is in [`src/lib/learned`](src/lib/learned).
+
+During a call there is no search yet: the assistant gets the approved details and up to 400 words of learned answers when the call starts.
+
+**Next, not built yet: Core Memory.** Parents ask hundreds of general questions, such as "What is the benefit of an Olympiad?" The plan is one checked library on Olympiads, JEE, NEET, boards and study habits, shared by every institute:
+
+1. Search it during the call with the same two steps, so it can grow far beyond 400 words.
+2. Keep general knowledge apart from facts about the institute, which still come only from approved details.
+3. Before launch, test each institute with hundreds of real questions, and show the owner which ones their details can't answer.
+
 ## Try it in two minutes
 
 Needs Node.js 22.18 or newer. No key is needed: practice mode uses a sample class and scripted calls, and spends no credits.
@@ -65,7 +91,7 @@ Open http://localhost:3000. [docs/DEMO.md](docs/DEMO.md) walks through everythin
 
 ## Known limits
 
-- Most testing so far was in practice mode. Real voice calls need [three agents set up by hand](docs/SARVAM_AGENTS.md).
+- Real parent and enquiry calls work online, but so far only the team has tried them. They need [three agents set up by hand](docs/SARVAM_AGENTS.md).
 - Calls happen in the browser, not on the phone network. A parent opens `/parent-phone`, and a new student opens `/enquiry`.
 - One institute and one teacher password per installation. Data is one SQLite file, so run one copy.
 - The assistant can still say something wrong. The check after the call warns staff, but can't take it back.

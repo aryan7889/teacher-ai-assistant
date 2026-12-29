@@ -1,14 +1,8 @@
-import { BellRing, History, ListOrdered, Mic, PhoneCall, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { BellRing, History, ListOrdered, Mic, PhoneCall, UserRoundSearch } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
+import { FeatureCards, type Feature } from "./feature-cards";
 import { CallListVisual, MemoryVisual, NameVisual, NotesVisual, OneCallVisual, ParentVisual } from "./feature-visuals";
-
-type Feature = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-  visual: React.ReactNode;
-  span: string;
-};
+import { Services } from "./services";
 
 const features: Feature[] = [
   {
@@ -61,38 +55,18 @@ export function Features() {
       id="features"
       className="on-light relative z-10 -mt-10 scroll-mt-[-5rem] rounded-t-[2.5rem] bg-wall px-5 pb-28 pt-24 sm:px-8 lg:pb-36 lg:pt-32"
     >
-      <div className="mx-auto max-w-6xl">
+      <Services />
+
+      <div id="schools" className="mx-auto mt-24 max-w-6xl lg:mt-32">
         <Reveal className="max-w-3xl">
           <h2 className="text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-            The calls after school, handled.
+            For schools: every parent hears from you.
           </h2>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
             One recording in class, one review from you. After Bell does the calling and tells you who still needs you.
           </p>
         </Reveal>
-
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-12">
-          {features.map(({ title, description, icon: Icon, visual, span }, index) => (
-            <li key={title} className={span}>
-              <Reveal delay={(index % 2) * 0.12} className="h-full">
-                <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-card transition duration-500 ease-settle hover:-translate-y-1.5 hover:shadow-lift">
-                  <div aria-hidden className="grid h-52 place-items-center overflow-hidden bg-[#e7ebee] px-6">
-                    {visual}
-                  </div>
-                  <div className="flex gap-4 p-6 sm:p-7">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blazer text-sun-light transition-colors duration-500 group-hover:bg-sun group-hover:text-ink">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <div>
-                      <h3 className="text-xl font-semibold leading-snug tracking-tight">{title}</h3>
-                      <p className="mt-2 leading-relaxed text-ink-soft">{description}</p>
-                    </div>
-                  </div>
-                </article>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
+        <FeatureCards features={features} />
       </div>
     </section>
   );
